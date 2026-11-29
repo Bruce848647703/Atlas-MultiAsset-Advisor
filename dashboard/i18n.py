@@ -111,10 +111,12 @@ S = {
     "nav.links": ("- [资产画像](#atlas-basing)\n"
                   "- [适当性问卷](#atlas-questionnaire)\n"
                   "- [方案与结果](#atlas-plan)\n"
+                  "- [方案对比](#atlas-compare)\n"
                   "- [完整报告](#atlas-report)",
                   "- [Asset profile](#atlas-basing)\n"
                   "- [Suitability questionnaire](#atlas-questionnaire)\n"
                   "- [Plan & results](#atlas-plan)\n"
+                  "- [Plan comparison](#atlas-compare)\n"
                   "- [Full report](#atlas-report)"),
     "side.capital": ("可投资本金 (CNY)", "Investable capital (CNY)"),
     "side.free_text": ("风险态度 / 目标补充", "Risk attitude / goal notes"),
@@ -422,6 +424,45 @@ S = {
     "glide.note": ("线性降风险、月末定投、确定性估算；未计税费与交易摩擦，仅供研究参考。",
                    "Linear de-risking, month-end contributions, deterministic estimate; "
                    "taxes/fees excluded. Research only."),
+    "compare.title": ("方案对比 / What-if 沙盘", "Plan Comparison / What-if"),
+    "compare.intro": ("保存当前方案快照，或调整类别权重做 What-if；"
+                      "并排比较预期收益、波动、夏普、回撤与类别权重。"
+                      "What-if 使用静态权重历史回测，不重新跑策略优化。",
+                      "Save the current plan as a snapshot, or edit class weights for a "
+                      "what-if. Compare expected return, volatility, Sharpe, drawdown and "
+                      "class weights side by side. What-if uses a static-weight historical "
+                      "backtest, not a re-run of the strategy optimiser."),
+    "compare.label": ("快照名称", "Snapshot label"),
+    "compare.save": ("保存当前方案", "Save current plan"),
+    "compare.saved_n": ("已保存 {n} 个方案（最多 {max} 个）",
+                        "{n} saved plan(s) (max {max})"),
+    "compare.clear": ("清空已保存", "Clear saved"),
+    "compare.import": ("导入 JSON 快照", "Import JSON snapshot"),
+    "compare.import_btn": ("导入快照", "Import snapshot"),
+    "compare.import_error": ("快照导入失败：{err}", "Snapshot import failed: {err}"),
+    "compare.error": ("计算失败：{err}", "Calculation failed: {err}"),
+    "compare.total": ("当前输入合计 {total:.0f}%；计算时会按比例归一化。",
+                      "Inputs total {total:.0f}%; they are normalised when computing."),
+    "compare.imported_ok": ("已导入快照。", "Snapshot imported."),
+    "compare.saved_ok": ("已保存当前方案。", "Current plan saved."),
+    "compare.whatif": ("调整类别权重（自动归一化）", "Adjust class weights (auto-normalised)"),
+    "compare.run": ("计算调整后方案", "Compute what-if"),
+    "compare.whatif_ok": ("What-if 已计算。", "What-if computed."),
+    "compare.scenario": ("方案", "Scenario"),
+    "compare.strategy": ("策略", "Strategy"),
+    "compare.exp_return": ("预期年化", "Exp. return"),
+    "compare.vol": ("年化波动", "Vol"),
+    "compare.sharpe": ("夏普", "Sharpe"),
+    "compare.mdd": ("最大回撤", "Max DD"),
+    "compare.delta": ("相对当前", "vs current"),
+    "compare.static": ("静态", "static"),
+    "compare.current": ("当前方案", "Current plan"),
+    "compare.whatif_row": ("What-if 调整", "What-if"),
+    "compare.class_weights": ("类别权重对比", "Class weight comparison"),
+    "compare.none": ("保存一个方案或计算 What-if 后显示对比。",
+                     "Save a plan or compute a what-if to see the comparison."),
+    "compare.cap_warn": ("以下类别超过适当性上限：{items}",
+                         "These classes exceed suitability caps: {items}"),
     "alloc.title": ("配置明细", "Allocation"),
     "alloc.asset": ("资产", "Asset"),
     "alloc.weight": ("权重", "Weight"),

@@ -196,6 +196,25 @@ def test_basing_input_change_clears_advice_and_flags_bases(dashboard):
     assert any("regenerate it" in w.value for w in at.warning)
 
 
+def test_comparison_save_and_what_if(dashboard):
+    at = dashboard
+    _button(at, "Generate plan").click().run()
+    next(b for b in at.button if b.key == "compare_save").click().run()
+    assert not at.exception
+    assert len(at.session_state["atlas_saved_plans"]) == 1
+
+    next(n for n in at.number_input if n.key == "whatif_equity_cn").set_value(
+        60.0).run()
+    next(b for b in at.button if b.key == "compare_run").click().run()
+    assert not at.exception
+    whatif = at.session_state["atlas_whatif"]
+    assert whatif["available"] is True
+    assert abs(sum(whatif["class_weights"].values()) - 1.0) < 2e-6
+
+    next(b for b in at.button if b.key == "compare_clear").click().run()
+    assert at.session_state["atlas_saved_plans"] == []
+
+
 def test_reset_workbench_clears_results_but_keeps_inputs(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()
