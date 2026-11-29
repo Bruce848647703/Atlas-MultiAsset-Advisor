@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import tempfile
+from typing import Dict
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
@@ -571,8 +572,13 @@ with st.sidebar:
                     "atlas_live_profile", "atlas_lab", "atlas_ensemble",
                     "atlas_forge", "atlas_forge_eval", "atlas_forge_pdf",
                     "atlas_custom_factors", "atlas_evolve",
+                    "atlas_saved_plans", "atlas_whatif",
                 ):
                     st.session_state.pop(_key, None)
+                from invest_agent.compare import CLASS_ORDER as _cmp_classes
+                for _c in _cmp_classes:
+                    st.session_state.pop(f"whatif_{_c}", None)
+                    st.session_state.pop(f"whatif_{_c}_persist", None)
                 st.session_state.pop("atlas_reset_confirm", None)
                 st.session_state["atlas_reset_notice"] = True
                 st.rerun()
@@ -698,6 +704,11 @@ if run:
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
+        st.session_state.pop("atlas_whatif", None)
+        from invest_agent.compare import CLASS_ORDER as _cmp_classes  # noqa: E402
+        for _c in _cmp_classes:
+            st.session_state.pop(f"whatif_{_c}", None)
+            st.session_state.pop(f"whatif_{_c}_persist", None)
         st.toast(t("gen.success", lang))
     except InputValidationError as e:
         st.error(str(e))
@@ -1337,6 +1348,145 @@ with st.expander(t("glide.title", lang), expanded=False):
             _grows.append(_row)
         st.dataframe(_grows, hide_index=True, use_container_width=True)
         st.caption(t("glide.note", lang))
+
+st.markdown('<div id="atlas-compare"></div>', unsafe_allow_html=True)
+with st.expander(t("compare.title", lang), expanded=False):
+    from invest_agent import compare as compare_lib  # noqa: E402
+    st.caption(t("compare.intro", lang))
+    _saved = list(st.session_state.get("atlas_saved_plans", []))
+    _cs1, _cs2, _cs3 = st.columns([2, 1, 1])
+    with _cs1:
+        _cmp_label = st.text_input(
+            t("compare.label", lang),
+            value=st.session_state.get("compare_label_persist", ""),
+            key="compare_label")
+        st.session_state["compare_label_persist"] = _cmp_label
+    with _cs2:
+        if st.button(t("compare.save", lang), key="compare_save"):
+            _sum = compare_lib.plan_summary(
+                plan,
+                label=_cmp_label.strip() or
+                f"{t('compare.current', lang)} {len(_saved) + 1}")
+            _saved = (_saved + [_sum])[-compare_lib.MAX_SAVED:]
+            st.session_state["atlas_saved_plans"] = _saved
+            st.toast(t("compare.saved_ok", lang))
+            st.rerun()
+    with _cs3:
+        if st.button(t("compare.clear", lang), key="compare_clear"):
+            st.session_state["atlas_saved_plans"] = []
+            st.session_state.pop("atlas_whatif", None)
+            st.rerun()
+    _imp = st.file_uploader(t("compare.import", lang), type=["json"],
+                            key="compare_import")
+    if _imp is not None and st.button(t("compare.import_btn", lang),
+                                      key="compare_import_btn"):
+        try:
+            _imp_data = json.loads(_imp.getvalue().decode("utf-8-sig"))
+            _sum = compare_lib.summary_from_snapshot(_imp_data, label=_imp.name)
+            _saved = (_saved + [_sum])[-compare_lib.MAX_SAVED:]
+            st.session_state["atlas_saved_plans"] = _saved
+            st.toast(t("compare.imported_ok", lang))
+            st.rerun()
+        except Exception as _ie:  # noqa: BLE001
+            st.warning(t("compare.import_error", lang, err=_ie))
+    if _saved:
+        st.caption(t("compare.saved_n", lang, n=len(_saved),
+                     max=compare_lib.MAX_SAVED))
+
+    st.markdown(f"**{t('compare.whatif', lang)}**")
+    _cw_current = compare_lib.class_weights(plan)
+    _wcols = st.columns(4)
+    _target_classes: Dict[str, float] = {}
+    for _i, _cls in enumerate(compare_lib.CLASS_ORDER):
+        with _wcols[_i % 4]:
+            _w_default = float(st.session_state.get(
+                f"whatif_{_cls}_persist",
+                round(float(_cw_current.get(_cls, 0.0)) * 100, 1)))
+            _w_val = st.number_input(
+                f"{class_label(_cls, lang)} (%)", min_value=0.0,
+                max_value=100.0, value=_w_default, step=1.0,
+                key=f"whatif_{_cls}")
+            st.session_state[f"whatif_{_cls}_persist"] = _w_val
+            _target_classes[_cls] = _w_val / 100.0
+    st.caption(t("compare.total", lang,
+                 total=sum(_target_classes.values()) * 100))
+    if st.button(t("compare.run", lang), key="compare_run"):
+        try:
+            st.session_state["atlas_whatif"] = compare_lib.what_if(
+                plan, _target_classes)
+            st.toast(t("compare.whatif_ok", lang))
+            st.rerun()
+        except Exception as _we:  # noqa: BLE001
+            st.warning(t("compare.error", lang, err=_we))
+
+    _whatif = st.session_state.get("atlas_whatif")
+    _current = compare_lib.plan_summary(
+        plan, label=t("compare.current", lang), source="current")
+    if not _saved and not _whatif:
+        st.info(t("compare.none", lang))
+    else:
+        _cur_exp = float(plan.expected.get("ann_return", 0.0))
+
+        def _strategy_label(_s):
+            return pick(_s.get("name_zh", ""), _s.get("name_en", ""), lang)
+
+        _rows = [{
+            t("compare.scenario", lang): t("compare.current", lang),
+            t("compare.strategy", lang): _strategy_label(_current["strategy"]),
+            t("compare.exp_return", lang): f"{_cur_exp:.1%}",
+            t("compare.vol", lang): f"{plan.expected.get('ann_vol', 0):.1%}",
+            t("compare.sharpe", lang): f"{plan.expected.get('sharpe_hint', 0):.2f}",
+            t("compare.mdd", lang): f"{plan.backtest.get('max_drawdown', 0):.1%}",
+            t("compare.delta", lang): "—",
+        }]
+        _scenarios = [(t("compare.current", lang), _current)]
+        if _whatif and _whatif.get("available"):
+            _we = _whatif["expected"]
+            _wb = _whatif["backtest"]
+            _rows.append({
+                t("compare.scenario", lang): t("compare.whatif_row", lang),
+                t("compare.strategy", lang):
+                    _strategy_label(_current["strategy"]) + " · "
+                    + t("compare.static", lang),
+                t("compare.exp_return", lang): f"{_we['ann_return']:.1%}",
+                t("compare.vol", lang): f"{_we['ann_vol']:.1%}",
+                t("compare.sharpe", lang): f"{_we['sharpe_hint']:.2f}",
+                t("compare.mdd", lang): f"{_wb.get('max_drawdown', 0):.1%}",
+                t("compare.delta", lang):
+                    f"{_we['ann_return'] - _cur_exp:+.2%}",
+            })
+            _scenarios.append((t("compare.whatif_row", lang), _whatif))
+            if _whatif.get("violations"):
+                _items = ", ".join(
+                    f"{class_label(v['class'], lang)} "
+                    f"{v['weight']:.0%}>{v['cap']:.0%}"
+                    for v in _whatif["violations"])
+                st.warning(t("compare.cap_warn", lang, items=_items))
+        for _s in _saved:
+            _se = _s.get("expected") or {}
+            _sb = _s.get("backtest") or {}
+            _s_exp = float(_se.get("ann_return", 0.0))
+            _rows.append({
+                t("compare.scenario", lang): _s.get("label", "—"),
+                t("compare.strategy", lang): _strategy_label(
+                    _s.get("strategy") or {}),
+                t("compare.exp_return", lang): f"{_s_exp:.1%}",
+                t("compare.vol", lang): f"{_se.get('ann_vol', 0):.1%}",
+                t("compare.sharpe", lang): f"{_se.get('sharpe_hint', 0):.2f}",
+                t("compare.mdd", lang): f"{_sb.get('max_drawdown', 0):.1%}",
+                t("compare.delta", lang): f"{_s_exp - _cur_exp:+.2%}",
+            })
+            _scenarios.append((_s.get("label", "—"), _s))
+        st.dataframe(_rows, hide_index=True, use_container_width=True)
+
+        _cw_rows = []
+        for _cls in compare_lib.CLASS_ORDER:
+            _row = {t("attr.class", lang): class_label(_cls, lang)}
+            for _label, _sc in _scenarios:
+                _row[_label] = f"{(_sc.get('class_weights') or {}).get(_cls, 0):.1%}"
+            _cw_rows.append(_row)
+        st.markdown(f"**{t('compare.class_weights', lang)}**")
+        st.dataframe(_cw_rows, hide_index=True, use_container_width=True)
 
 st.subheader(t("universe.title", lang))
 st.caption(t("universe.intro", lang))
