@@ -578,6 +578,7 @@ with st.sidebar:
                 from invest_agent.compare import CLASS_ORDER as _cmp_classes
                 for _c in _cmp_classes:
                     st.session_state.pop(f"whatif_{_c}", None)
+                    st.session_state.pop(f"whatif_{_c}_persist", None)
                 st.session_state.pop("atlas_reset_confirm", None)
                 st.session_state["atlas_reset_notice"] = True
                 st.rerun()
@@ -707,6 +708,7 @@ if run:
         from invest_agent.compare import CLASS_ORDER as _cmp_classes  # noqa: E402
         for _c in _cmp_classes:
             st.session_state.pop(f"whatif_{_c}", None)
+            st.session_state.pop(f"whatif_{_c}_persist", None)
         st.toast(t("gen.success", lang))
     except InputValidationError as e:
         st.error(str(e))
@@ -1397,11 +1399,15 @@ with st.expander(t("compare.title", lang), expanded=False):
     _target_classes: Dict[str, float] = {}
     for _i, _cls in enumerate(compare_lib.CLASS_ORDER):
         with _wcols[_i % 4]:
-            _target_classes[_cls] = st.number_input(
+            _w_default = float(st.session_state.get(
+                f"whatif_{_cls}_persist",
+                round(float(_cw_current.get(_cls, 0.0)) * 100, 1)))
+            _w_val = st.number_input(
                 f"{class_label(_cls, lang)} (%)", min_value=0.0,
-                max_value=100.0,
-                value=round(float(_cw_current.get(_cls, 0.0)) * 100, 1),
-                step=1.0, key=f"whatif_{_cls}") / 100.0
+                max_value=100.0, value=_w_default, step=1.0,
+                key=f"whatif_{_cls}")
+            st.session_state[f"whatif_{_cls}_persist"] = _w_val
+            _target_classes[_cls] = _w_val / 100.0
     st.caption(t("compare.total", lang,
                  total=sum(_target_classes.values()) * 100))
     if st.button(t("compare.run", lang), key="compare_run"):
