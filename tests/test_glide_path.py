@@ -85,3 +85,7 @@ def test_glide_path_report_is_localised(plan):
     assert "目标规划与 Glide Path" in zh
     assert "Goal Plan & Glide Path" in en
     assert not re.search(r"[\u4e00-\u9fff]", en)
+
+    no_target = glide_path.build(plan, years=3, monthly_contrib=1_000)
+    en_no_target = build_report(plan, {}, lang="en", glide_path=no_target)
+    assert "| Progress |" not in en_no_target

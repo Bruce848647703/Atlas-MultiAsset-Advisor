@@ -327,14 +327,18 @@ def _render_glide_path_zh(g: Dict) -> str:
             L.append(f"| 达标所需月投 | ¥{s['required_monthly']:,.0f} |")
         req = s.get("required_ann_return")
         L.append(f"| 当前投入所需年化 | {'—' if req is None else f'{req:.2%}'} |")
-    L.append("\n| 年度 | 权益 | 防御 | 预期收益 | 预计价值 | 目标进度 |")
-    L.append("|---|---|---|---|---|---|")
+    L.append("\n| 年度 | 权益 | 防御 | 预期收益 | 预计价值 |"
+             + (" 目标进度 |" if g.get("target_value", 0) > 0 else ""))
+    L.append("|---|---|---|---|---|" + ("---|" if g.get("target_value", 0) > 0 else ""))
     for row in g["glide"]:
         cw = row["class_weights"]
         defensive = sum(cw.get(c, 0.0) for c in ("cash", "fixed_income", "hybrid"))
         prog = "—" if row.get("target_progress") is None else f"{row['target_progress']:.1%}"
-        L.append(f"| {row['year']} | {row['equity_share']:.0%} | {defensive:.0%} "
-                 f"| {row['expected_return']:.1%} | ¥{row['projected_value']:,.0f} | {prog} |")
+        line = (f"| {row['year']} | {row['equity_share']:.0%} | {defensive:.0%} "
+                f"| {row['expected_return']:.1%} | ¥{row['projected_value']:,.0f} |")
+        if g.get("target_value", 0) > 0:
+            line += f" {prog} |"
+        L.append(line)
     L.append("\n_线性降风险、月度定投、确定性估算；未计税费与交易摩擦，仅供研究参考。_\n")
     return "\n".join(L)
 
@@ -361,14 +365,18 @@ def _render_glide_path_en(g: Dict) -> str:
         req = s.get("required_ann_return")
         L.append(f"| Required annual return at current contribution | "
                  f"{'—' if req is None else f'{req:.2%}'} |")
-    L.append("\n| Year | Equity | Defensive | Expected return | Projected value | Progress |")
-    L.append("|---|---|---|---|---|---|")
+    L.append("\n| Year | Equity | Defensive | Expected return | Projected value |"
+             + (" Progress |" if g.get("target_value", 0) > 0 else ""))
+    L.append("|---|---|---|---|---|" + ("---|" if g.get("target_value", 0) > 0 else ""))
     for row in g["glide"]:
         cw = row["class_weights"]
         defensive = sum(cw.get(c, 0.0) for c in ("cash", "fixed_income", "hybrid"))
         prog = "—" if row.get("target_progress") is None else f"{row['target_progress']:.1%}"
-        L.append(f"| {row['year']} | {row['equity_share']:.0%} | {defensive:.0%} "
-                 f"| {row['expected_return']:.1%} | ¥{row['projected_value']:,.0f} | {prog} |")
+        line = (f"| {row['year']} | {row['equity_share']:.0%} | {defensive:.0%} "
+                f"| {row['expected_return']:.1%} | ¥{row['projected_value']:,.0f} |")
+        if g.get("target_value", 0) > 0:
+            line += f" {prog} |"
+        L.append(line)
     L.append("\n_Linear de-risking, month-end contributions, deterministic estimate; "
              "taxes/fees excluded. Research only._\n")
     return "\n".join(L)

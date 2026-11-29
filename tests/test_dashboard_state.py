@@ -196,6 +196,24 @@ def test_basing_input_change_clears_advice_and_flags_bases(dashboard):
     assert any("regenerate it" in w.value for w in at.warning)
 
 
+def test_reset_workbench_clears_results_but_keeps_inputs(dashboard):
+    at = dashboard
+    _button(at, "Generate plan").click().run()
+    _button(at, "Generate final advice").click().run()
+    assert "atlas_result" in at.session_state
+    assert "atlas_final_advice" in at.session_state
+
+    next(b for b in at.button if b.key == "reset_workbench").click().run()
+    assert any("Clear the plan" in w.value for w in at.warning)
+    next(b for b in at.button if b.key == "reset_yes").click().run()
+    assert not at.exception
+    assert "atlas_result" not in at.session_state
+    assert "atlas_final_advice" not in at.session_state
+    # Inputs are intentionally preserved.
+    assert "atlas_answers_persist" in at.session_state
+    assert "capital_persist" in at.session_state
+
+
 def test_glide_path_panel_and_report(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()
