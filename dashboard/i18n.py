@@ -107,6 +107,15 @@ S = {
                        "offshore only for gaps; keep capital flows compliant."),
     # sidebar
     "side.inputs": ("投资者输入", "Investor Inputs"),
+    "nav.title": ("快速导航", "Quick navigation"),
+    "nav.links": ("- [资产画像](#atlas-basing)\n"
+                  "- [适当性问卷](#atlas-questionnaire)\n"
+                  "- [方案与结果](#atlas-plan)\n"
+                  "- [完整报告](#atlas-report)",
+                  "- [Asset profile](#atlas-basing)\n"
+                  "- [Suitability questionnaire](#atlas-questionnaire)\n"
+                  "- [Plan & results](#atlas-plan)\n"
+                  "- [Full report](#atlas-report)"),
     "side.capital": ("可投资本金 (CNY)", "Investable capital (CNY)"),
     "side.free_text": ("风险态度 / 目标补充", "Risk attitude / goal notes"),
     "side.free_text_placeholder": ("可选。例：能接受短期波动，但不想亏掉本金",
@@ -139,6 +148,16 @@ S = {
     "side.menu_cadence": ("调仓", "Cadence"),
     "side.menu_tiers": ("适用", "Tiers"),
     "side.about": ("数据源说明", "About data sources"),
+    "side.reset": ("清空方案与分析结果", "Reset plan & analysis"),
+    "side.reset_confirm": ("确认清空方案、归因、Monte Carlo、目标规划、最终建议和落位结果？"
+                           "问卷、左侧输入与持仓会保留。",
+                           "Clear the plan, attribution, Monte Carlo, glide path, final "
+                           "advice and basing results? Questionnaire, sidebar inputs and "
+                           "holdings are kept."),
+    "side.reset_yes": ("确认清空", "Confirm reset"),
+    "side.reset_done": ("已清空分析结果，输入与持仓保留。",
+                        "Analysis results cleared; inputs and holdings kept."),
+    "common.cancel": ("取消", "Cancel"),
     "feedback.title": ("体验建议 / Feedback", "Experience feedback"),
     "feedback.links": ("- [提交体验建议]({issue})\n- [参与讨论]({discussion})\n\n请勿粘贴真实持仓/API key。",
                        "- [Submit experience feedback]({issue})\n- [Join the discussion]({discussion})\n\n"
@@ -173,6 +192,7 @@ S = {
     "q.prefix": ("Q{n}. {q}", "Q{n}. {q}"),
     "gen.title": ("② 生成方案", "② Generate"),
     "gen.button": ("生成方案", "Generate plan"),
+    "gen.success": ("方案已生成，向下查看结果。", "Plan generated — scroll down to results."),
     "gen.note": ("修改上方任意输入后再次点击即可重新生成；结果会保留到下一次生成。",
                  "Change any input and generate again; results persist until the next run."),
     "gen.spinner": ("量化计算中（策略菜单回测 + 组合优化 + 回测）...",

@@ -235,6 +235,7 @@ def _liquidity_from_q8() -> str:
     return {0: "high", 1: "medium", 2: "low", 3: "low"}[idx]
 
 
+st.markdown('<div id="atlas-basing"></div>', unsafe_allow_html=True)
 st.subheader(t("base.title", lang))
 st.caption(t("base.intro", lang))
 with st.expander(t("base.profile", lang), expanded=True):
@@ -405,6 +406,8 @@ st.divider()
 # ----------------------------------------------------------------------
 with st.sidebar:
     st.header(t("side.inputs", lang))
+    with st.expander(t("nav.title", lang), expanded=False):
+        st.markdown(t("nav.links", lang))
     # Shadow state: Streamlit resets a keyed widget when its label changes
     # (e.g. switching the page language). Persisting the value and feeding it
     # back as the default/index keeps the user's choices stable.
@@ -551,10 +554,40 @@ with st.sidebar:
                         "issues/new?template=experience_feedback.yml",
                   discussion="https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/"
                              "discussions/26"))
+    st.divider()
+    if st.button(t("side.reset", lang), key="reset_workbench"):
+        st.session_state["atlas_reset_confirm"] = True
+    if st.session_state.get("atlas_reset_confirm"):
+        st.warning(t("side.reset_confirm", lang))
+        _rc1, _rc2 = st.columns(2)
+        with _rc1:
+            if st.button(t("side.reset_yes", lang), key="reset_yes",
+                         type="primary"):
+                for _key in (
+                    "atlas_result", "atlas_mc", "atlas_attribution",
+                    "atlas_glide_path", "atlas_final_advice", "atlas_council",
+                    "atlas_final_advice_cleared", "atlas_bases",
+                    "atlas_asset_profile", "atlas_basing_sig",
+                    "atlas_live_profile", "atlas_lab", "atlas_ensemble",
+                    "atlas_forge", "atlas_forge_eval", "atlas_forge_pdf",
+                    "atlas_custom_factors", "atlas_evolve",
+                ):
+                    st.session_state.pop(_key, None)
+                st.session_state.pop("atlas_reset_confirm", None)
+                st.session_state["atlas_reset_notice"] = True
+                st.rerun()
+        with _rc2:
+            if st.button(t("common.cancel", lang), key="reset_no"):
+                st.session_state.pop("atlas_reset_confirm", None)
+                st.rerun()
+
+if st.session_state.pop("atlas_reset_notice", False):
+    st.toast(t("side.reset_done", lang))
 
 # ----------------------------------------------------------------------
 # Questionnaire: ALWAYS rendered, before the generate button
 # ----------------------------------------------------------------------
+st.markdown('<div id="atlas-questionnaire"></div>', unsafe_allow_html=True)
 st.subheader(t("q.title", lang))
 answers = {}
 _saved_answers = st.session_state.get("atlas_answers_persist", {})
@@ -599,6 +632,7 @@ else:
 # ----------------------------------------------------------------------
 # Generate
 # ----------------------------------------------------------------------
+st.markdown('<div id="atlas-plan"></div>', unsafe_allow_html=True)
 st.subheader(t("gen.title", lang))
 c_btn, c_note = st.columns([1, 3])
 with c_btn:
@@ -664,6 +698,7 @@ if run:
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
+        st.toast(t("gen.success", lang))
     except InputValidationError as e:
         st.error(str(e))
     except Exception as e:  # noqa: BLE001 - friendly error instead of traceback
@@ -1222,15 +1257,19 @@ with st.expander(t("glide.title", lang), expanded=False):
     with _g1:
         _g_target = st.number_input(
             t("glide.target", lang), min_value=0, max_value=10**12,
-            value=int(st.session_state.get("glide_target_persist", 0)),
+            value=int(st.session_state.get(
+                "glide_target_persist",
+                st.session_state.get("mc_target_persist", 0))),
             step=100_000, key="glide_target")
         st.session_state["glide_target_persist"] = _g_target
     with _g2:
         _g_years = st.slider(
             t("glide.years", lang), 1, 30,
-            int(st.session_state.get(
+            min(max(int(st.session_state.get(
                 "glide_years_persist",
-                min(max(plan.profile.horizon_years, 1), 30))),
+                st.session_state.get(
+                    "mc_years_persist",
+                    plan.profile.horizon_years))), 1), 30),
             key="glide_years")
         st.session_state["glide_years_persist"] = _g_years
     with _g3:
@@ -1279,19 +1318,23 @@ with st.expander(t("glide.title", lang), expanded=False):
         if _gp.get("target_value", 0) > 0:
             _gchart[t("glide.target_col", lang)] = _gp["target_value"]
         st.line_chart(_gchart, height=260)
+        _has_target = _gp.get("target_value", 0) > 0
         _grows = []
         for _r in _gp["glide"]:
             _cw = _r["class_weights"]
             _def = sum(_cw.get(c, 0.0) for c in ("cash", "fixed_income", "hybrid"))
-            _grows.append({
+            _row = {
                 t("glide.year", lang): _r["year"],
                 t("glide.equity", lang): f"{_r['equity_share']:.0%}",
                 t("glide.defensive", lang): f"{_def:.0%}",
                 t("glide.ret", lang): f"{_r['expected_return']:.1%}",
                 t("glide.value", lang): f"¥{_r['projected_value']:,.0f}",
-                t("glide.progress", lang): "—" if _r.get("target_progress") is None
-                else f"{_r['target_progress']:.1%}",
-            })
+            }
+            if _has_target:
+                _row[t("glide.progress", lang)] = (
+                    "—" if _r.get("target_progress") is None
+                    else f"{_r['target_progress']:.1%}")
+            _grows.append(_row)
         st.dataframe(_grows, hide_index=True, use_container_width=True)
         st.caption(t("glide.note", lang))
 
@@ -1853,6 +1896,7 @@ with st.expander(t("ens.title", lang)):
                 st.session_state["satellite_budget_persist"] = 10
                 st.rerun()
 
+st.markdown('<div id="atlas-report"></div>', unsafe_allow_html=True)
 with st.expander(t("report.title", lang)):
     import base64 as _b64
     import os as _os
@@ -1886,10 +1930,9 @@ with st.expander(t("report.title", lang)):
                    glide_path=st.session_state.get("atlas_glide_path"))
     _report_text = _re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _embed, _rep_src)
     _report_out = to_hant(_report_text) if lang == "zh-Hant" else _report_text
-    st.markdown(_report_out)
 
     # Standalone exports: self-contained HTML (printable to PDF), Markdown and
-    # a reproducible JSON snapshot of the exact plan + modules shown above.
+    # a reproducible JSON snapshot of the exact plan + modules shown below.
     from invest_agent import export as export_lib  # noqa: E402
     _snap = export_lib.snapshot(
         plan, profile=profile,
@@ -1925,3 +1968,5 @@ with st.expander(t("report.title", lang)):
             file_name=export_lib.timestamped_name("atlas_snapshot", "json"),
             mime="application/json", key="dl_report_json")
     st.caption(t("export.note", lang))
+    st.divider()
+    st.markdown(_report_out)
