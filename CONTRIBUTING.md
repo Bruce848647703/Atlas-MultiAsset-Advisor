@@ -61,6 +61,28 @@ TOKEN='choose-a-secret' make dashboard-host     # LAN/public, token-gated
 - Add or update tests when behaviour changes.
 - Update `README.md` / `DEMO.md` when a command, config key, or count changes.
 
+## Releasing
+
+1. Update `CHANGELOG.md` and the test count in README/DEMO if needed.
+2. Merge to `main` with green CI.
+3. Tag and push:
+
+```bash
+git tag -a v0.1.0 -m "Atlas v0.1.0 — Research Preview"
+git push origin v0.1.0
+```
+
+The `Release` workflow runs lint + tests + compliance gates, builds a
+multi-arch (`linux/amd64`, `linux/arm64`) image, pushes it to GHCR, and creates
+the GitHub Release. Release image:
+
+```bash
+docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.0
+```
+
+Keep GHCR package visibility **Public** in package settings if anonymous pulls
+are expected.
+
 ## Adding a data source
 
 Implement `DataProvider` in `invest_agent/data/`, register it with

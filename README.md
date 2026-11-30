@@ -1,6 +1,8 @@
 # Atlas · Multi-Asset Investment Advisor Agent
 
 [![CI](https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/actions/workflows/ci.yml/badge.svg)](https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Bruce848647703/Atlas-MultiAsset-Advisor?display_name=tag&sort=semver)](https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/releases/latest)
+[![Container](https://img.shields.io/badge/container-ghcr.io-blue?logo=github)](https://github.com/users/Bruce848647703/packages/container/package/atlas-multiasset-advisor)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 
