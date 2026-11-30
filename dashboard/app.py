@@ -46,8 +46,10 @@ from invest_agent.validation import InputValidationError  # noqa: E402
 st.set_page_config(page_title="Atlas · Multi-Asset Advisor", layout="wide")
 
 # Jane Street-style theme (dark, data-dense, tabular figures, gold accent)
+_THEME = st.session_state.get(
+    "atlas_theme", st.session_state.get("atlas_theme_persist", "dark"))
 try:
-    from style import CSS as _THEME_CSS  # noqa: E402
+    from style import theme_css as _theme_css  # noqa: E402
 except Exception:  # noqa: BLE001 - fallback if imported as package
     import os as _os
     import importlib.util as _ilu
@@ -55,8 +57,8 @@ except Exception:  # noqa: BLE001 - fallback if imported as package
     _spec = _ilu.spec_from_file_location("atlas_style", _sp)
     _mod = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_mod)
-    _THEME_CSS = _mod.CSS
-st.markdown(_THEME_CSS, unsafe_allow_html=True)
+    _theme_css = _mod.theme_css
+st.markdown(_theme_css(_THEME), unsafe_allow_html=True)
 
 # ----------------------------------------------------------------------
 # Optional password gate (only enforced when ATLAS_ACCESS_TOKEN is set)
@@ -423,6 +425,17 @@ st.divider()
 # ----------------------------------------------------------------------
 with st.sidebar:
     st.header(t("side.inputs", lang))
+    _theme_options = ["dark", "light"]
+    _theme_saved = st.session_state.get(
+        "atlas_theme", st.session_state.get("atlas_theme_persist", "dark"))
+    if _theme_saved not in _theme_options:
+        _theme_saved = "dark"
+    _theme_choice = st.selectbox(
+        t("theme.label", lang), _theme_options,
+        index=_theme_options.index(_theme_saved),
+        format_func=lambda x: t(f"theme.{x}", lang),
+        key="atlas_theme")
+    st.session_state["atlas_theme_persist"] = _theme_choice
     with st.expander(t("nav.title", lang), expanded=False):
         st.markdown(t("nav.links", lang))
     # Shadow state: Streamlit resets a keyed widget when its label changes
