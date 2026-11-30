@@ -81,7 +81,7 @@ with _top_r:
     _lang_label_col, _lang_select_col = st.columns([1, 2], vertical_alignment="bottom")
     with _lang_label_col:
         st.markdown(
-            "<div style='text-align:right;font-weight:600;padding-bottom:.35rem;'>Language:</div>",
+            f"<div class='atlas-lang-label'>{t('language.label', _lang0)}</div>",
             unsafe_allow_html=True,
         )
     with _lang_select_col:
@@ -95,22 +95,37 @@ with _top_r:
         )
 
 st.markdown(
-    """
-    <div style="display:flex;align-items:center;gap:.8rem;margin-bottom:.3rem;">
-      <svg width="34" height="38" viewBox="0 0 34 38" style="flex:none;">
-        <polygon points="17,1 32,9.5 32,28.5 17,37 2,28.5 2,9.5"
-                 fill="none" stroke="#d0001d" stroke-width="2.4"/>
-        <polygon points="17,10 24.5,14.2 24.5,23.8 17,28 9.5,23.8 9.5,14.2"
-                 fill="#d0001d"/>
-      </svg>
-      <div>
-        <div style="font-size:1.9rem;font-weight:700;letter-spacing:-.02em;color:#1a1a1a;line-height:1;">
-          ATLAS</div>
-        <div style="font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#6e7278;margin-top:.25rem;">
-          {tagline}</div>
+    f"""
+    <div class="atlas-hero">
+      <div class="atlas-hero-main">
+        <div class="atlas-eyebrow"><span class="atlas-dot"></span>{t("hero.eyebrow", lang)}</div>
+        <div class="atlas-title">ATLAS</div>
+        <div class="atlas-sub"><strong>{t("app.tagline", lang)}</strong></div>
+        <div class="atlas-sub atlas-desc">{t("hero.desc", lang)}</div>
+        <div class="atlas-badges">
+          <span class="atlas-badge"><b>26</b> {t("hero.assets", lang)}</span>
+          <span class="atlas-badge"><b>6</b> {t("hero.strategies", lang)}</span>
+          <span class="atlas-badge"><b>27</b> {t("hero.tools", lang)}</span>
+          <span class="atlas-badge">{t("hero.offline", lang)}</span>
+        </div>
+      </div>
+      <div class="atlas-hero-side">
+        <svg class="atlas-mark" viewBox="0 0 34 38" role="img" aria-label="Atlas">
+          <defs>
+            <linearGradient id="atlasGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffd166"/>
+              <stop offset="100%" stop-color="#c9a227"/>
+            </linearGradient>
+          </defs>
+          <polygon points="17,1 32,9.5 32,28.5 17,37 2,28.5 2,9.5"
+                   fill="none" stroke="rgba(255,255,255,.82)" stroke-width="2.2"/>
+          <polygon points="17,10 24.5,14.2 24.5,23.8 17,28 9.5,23.8 9.5,14.2"
+                   fill="url(#atlasGold)"/>
+        </svg>
+        <div class="atlas-side-label">C1–C5<strong>{t("hero.side", lang)}</strong></div>
       </div>
     </div>
-    """.replace("{tagline}", t("app.tagline", lang)),
+    """,
     unsafe_allow_html=True,
 )
 st.caption(t("app.disclaimer", lang))
@@ -175,7 +190,8 @@ if _rows:
         .set_properties(**{"text-align": "right"})
         .hide(axis="index")
     )
-    st.dataframe(_styled, use_container_width=True, height=30 + 36 * len(_rows))
+    st.dataframe(_styled, use_container_width=True, hide_index=True,
+                 height=30 + 36 * len(_rows))
 else:
     st.info(t("indices.unavailable", lang))
 st.divider()

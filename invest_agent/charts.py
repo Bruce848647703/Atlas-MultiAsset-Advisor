@@ -18,25 +18,41 @@ import numpy as np  # noqa: E402
 from .advisor import Plan  # noqa: E402
 
 plt.rcParams.update({
-    "figure.dpi": 110,
+    "figure.dpi": 130,
+    "figure.facecolor": "#ffffff",
+    "savefig.facecolor": "#ffffff",
+    "axes.facecolor": "#ffffff",
+    "axes.edgecolor": "#e2e6ec",
+    "axes.labelcolor": "#6b7280",
+    "axes.titlecolor": "#12161d",
+    "axes.titlesize": 11,
+    "axes.titleweight": "600",
     "axes.grid": True,
-    "grid.alpha": 0.25,
-    "font.size": 10,
+    "grid.color": "#e8ebf0",
+    "grid.linestyle": ":",
+    "grid.linewidth": 0.8,
+    "font.family": "DejaVu Sans",
+    "font.size": 9.5,
+    "text.color": "#374151",
+    "xtick.color": "#6b7280",
+    "ytick.color": "#6b7280",
+    "legend.frameon": False,
+    "legend.fontsize": 8,
     "axes.spines.top": False,
     "axes.spines.right": False,
 })
 
 CLASS_COLORS = {
-    "cash": "#9AA5B1", "fixed_income": "#4C9AFF", "hybrid": "#7B8CDE",
-    "commodity": "#F5A623", "equity_cn": "#E4572E", "equity_global": "#7B61FF",
-    "crypto": "#17BEBB", "futures": "#2E7D32",
+    "cash": "#94a3b8", "fixed_income": "#4f8cff", "hybrid": "#7c83fd",
+    "commodity": "#d9a441", "equity_cn": "#e4572e", "equity_global": "#7c5cff",
+    "crypto": "#14b8a6", "futures": "#2f855a",
 }
 
 
 def _fig(out_dir: str, name: str, fig) -> str:
     path = os.path.join(out_dir, f"{name}.png")
-    fig.tight_layout()
-    fig.savefig(path, bbox_inches="tight")
+    fig.tight_layout(pad=1.2)
+    fig.savefig(path, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     return path
 
