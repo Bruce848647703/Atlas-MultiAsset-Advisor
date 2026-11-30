@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to Atlas Multi-Asset Advisor are documented here.
+This project follows semantic versioning once a release is tagged.
+
+## [v0.1.0] — 2026-11-30 · Research Preview
+
+First public release snapshot.
+
+### Core advisory
+
+- Suitability profiling (C1–C5) from a 9-question questionnaire plus free-text
+  signals, with a completed-questionnaire ceiling and transparent
+  questionnaire/text tier reconciliation.
+- Six philosophy-driven strategies, walk-forward backtesting with Deflated
+  Sharpe, suitability caps and client-segment access gates.
+- Tactical timing views, macro advice, global situation assessment, global
+  indices, family-office global basing and final integrated advice.
+- Analyst council: ~30 investor personas, direction-matched top-5 views.
+
+### Portfolio research
+
+- Holdings CSV import / X-Ray / concentration / currency exposure.
+- Target-vs-current drift and rebalance trade list with estimated costs.
+- Monte Carlo wealth paths (bootstrap / Student-t), drawdown, VaR/ES, goal
+  probability and scenario stress tests.
+- Return / risk / factor attribution (market, value, momentum, low-vol, size,
+  rates, commodities, crypto; alpha, R², residual risk).
+- Goal-based glide path and multi-objective projection.
+- Plan comparison / what-if sandbox, saved snapshots and JSON snapshot import.
+- Optional Kairos integrations: 106-strategy lab, correlation-pruned ensemble,
+  bounded satellite overlay.
+
+### Reports & UI
+
+- Full Chinese / English / Traditional Chinese reports.
+- Standalone HTML (charts embedded, print-to-PDF), Markdown and reproducible
+  JSON snapshot exports.
+- Dark tech / light / system-following UI themes; English default; responsive
+  mobile layout.
+- Token-gated Streamlit dashboard, non-root Docker image, healthcheck.
+
+### Engineering
+
+- Offline synthetic provider for deterministic tests and demos.
+- Validation at API/tool/dashboard boundaries; friendly input limits for
+  holdings, reports, glide paths and what-if analysis.
+- 282 offline tests, lint gate, compliance gates, Docker smoke test and
+  multi-Python CI.
+
+### Known limitations
+
+- Research/education only; not investment advice and not a guarantee.
+- Deterministic projections exclude taxes, fees and real trading frictions
+  except where explicitly modelled.
+- Optional real-market/Kairos data sources degrade gracefully when unavailable.
+- Python package metadata is intentionally not published; the supported
+  distribution is the container image and source release.

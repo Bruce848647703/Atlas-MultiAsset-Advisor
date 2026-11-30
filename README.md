@@ -505,7 +505,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (280)
+make test        # unit + integration tests (282)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -614,10 +614,12 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 280 tests (offline, synthetic provider)
+tests/            # 282 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
+.github/workflows/release.yml  # tag -> tests + multi-arch GHCR image + GitHub Release
+CHANGELOG.md  # version history / release notes
 .gitlab-ci.yml + DEMO.md  # optional GitLab mirror CI & live-demo script
 Dockerfile / docker-compose.yml  # non-root runtime image + token-gated compose
 CONTRIBUTING.md / SECURITY.md  # dev workflow & deployment security notes
@@ -684,6 +686,29 @@ docker compose up -d --build
 - Binds to `127.0.0.1:8501` by default; named volumes persist `data/`,
   `data_cache/` and chart outputs.
 - Single container: `make docker-build` + `make docker-run TOKEN='...'`.
+
+### Prebuilt container image & releases
+
+Tagged releases publish a multi-arch image to GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.0
+
+docker run --rm -p 127.0.0.1:8501:8501 \
+  -e ATLAS_ACCESS_TOKEN='choose-a-long-random-secret' \
+  ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.0
+
+# or track the latest release
+docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:latest
+```
+
+- Releases: <https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/releases>
+- Release notes / version history: [`CHANGELOG.md`](CHANGELOG.md)
+- Tags are the release trigger: `git tag v0.1.0 && git push origin v0.1.0`
+  runs tests, builds `linux/amd64 + linux/arm64`, pushes the image and creates
+  the GitHub Release with generated notes.
+- The first GHCR package may need its visibility changed to **Public** in
+  GitHub → Packages → package settings if anonymous `docker pull` is desired.
 
 LAN access without Docker:
 
