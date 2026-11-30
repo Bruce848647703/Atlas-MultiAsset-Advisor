@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    name: test · build · publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "numpy>=1.23" "pandas>=1.4" "scipy>=1.10" \
+            "matplotlib>=3.5" "PyYAML>=5.4" "requests>=2.28" "zhconv>=1.4" \
+            "pytest>=7.0" "jinja2>=3.1.2" "markdown>=3.5" "ruff>=0.6"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Unit + integration tests
+        run: python -m pytest tests/ -q
+
+      - name: Compliance gates
+        run: |
+          python training/eval/eval_suite.py
+          python training/eval/eval_requirement.py
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve lowercase image name
+        run: echo "IMAGE=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      - name: Container metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Atlas Multi-Asset Advisor
+            org.opencontainers.image.description=Research-grade multi-asset allocation workspace
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > release-notes.md <<EOF
+          ## Container image
+
+          \`\`\`bash
+          docker pull ${IMAGE}:${TAG}
+          docker run --rm -p 127.0.0.1:8501:8501 \\
+            -e ATLAS_ACCESS_TOKEN='choose-a-long-random-secret' \\
+            ${IMAGE}:${TAG}
+          \`\`\`
+
+          Also published as \`${IMAGE}:latest\`.
+
+          See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md)
+          for the full release notes.
+
+          Research/education only — not investment advice.
+          EOF
+          NOTES="$(cat release-notes.md)"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --notes "${NOTES}"
+          else
+            gh release create "${TAG}" \
+              --title "Atlas ${TAG} — Research Preview" \
+              --notes "${NOTES}" \
+              --generate-notes
+          fi
