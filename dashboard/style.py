@@ -1,8 +1,9 @@
 """Atlas dashboard theme.
 
-Light, research-grade visual system: a dark editorial hero, warm paper canvas,
-hairline cards, Manrope display type, tabular monospace numbers and the Atlas
-red/gold accent. Injected via ``st.markdown(CSS, unsafe_allow_html=True)``.
+Research-terminal visual system: editorial dark hero, glass cards, hairline
+borders, Manrope display type, tabular monospace numbers and Atlas red/gold
+accents. ``theme_css("auto")`` follows the OS light/dark preference via
+``prefers-color-scheme``; ``light``/``dark`` are manual overrides.
 """
 
 CSS = """
@@ -611,6 +612,15 @@ hr { border-top-color: #1c2939; }
 """
 
 
-def theme_css(theme: str = "dark") -> str:
-    """Return the light base plus the dark tech overrides when requested."""
-    return CSS + (DARK_CSS if theme == "dark" else "")
+AUTO_DARK_CSS = DARK_CSS.replace(
+    "<style>", "<style>@media (prefers-color-scheme: dark) {", 1
+).replace("</style>", "}</style>", 1)
+
+
+def theme_css(theme: str = "auto") -> str:
+    """Return light base plus dark overrides (fixed or system-following)."""
+    if theme == "dark":
+        return CSS + DARK_CSS
+    if theme == "auto":
+        return CSS + AUTO_DARK_CSS
+    return CSS

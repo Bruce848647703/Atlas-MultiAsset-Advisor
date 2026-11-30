@@ -505,7 +505,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (279)
+make test        # unit + integration tests (280)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -614,7 +614,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 279 tests (offline, synthetic provider)
+tests/            # 280 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
@@ -623,11 +623,12 @@ Dockerfile / docker-compose.yml  # non-root runtime image + token-gated compose
 CONTRIBUTING.md / SECURITY.md  # dev workflow & deployment security notes
 ```
 
-## 6.5 Front-End Style (dark tech default + light option)
+## 6.5 Front-End Style (system theme + dark tech / light)
 
 Research-terminal visual system:
-- **Dark tech canvas** with subtle red/cyan/gold ambient gradients and a fine grid;
-  switchable to the original **light** theme from the sidebar.
+- **System-following theme by default**: a CSS `prefers-color-scheme` media query
+  switches between the **dark tech canvas** (red/cyan/gold ambient gradients + fine grid)
+  and the original **light** theme. Sidebar override: System / Light / Dark.
 - **Editorial hero**: Atlas hex mark, research-workspace status, KPI badges and
   C1–C5 suitability marker.
 - **Typography** from Google Fonts: Manrope (display), Inter (body),
@@ -639,8 +640,8 @@ Research-terminal visual system:
 - **Responsive**: mobile hero reflow, stacked metric cards, no horizontal overflow;
   focus-visible rings and reduced-motion support.
 - Global index board is one dense quote table, green/red change coloring (pandas Styler, needs `jinja2>=3.1.2`)
-- **Three-language UI** (`dashboard/i18n.py`): a top-right `Language:` selector switches 简体中文 /
-  English / 繁體中文. UI labels, questionnaire, strategies, assets, basing, council,
+- **Three-language UI** (`dashboard/i18n.py`): **English is the default**; a top-right
+  `Language:` selector switches English / 简体中文 / 繁體中文. UI labels, questionnaire, strategies, assets, basing, council,
   tables and captions all follow the selected language; Traditional Chinese is
   generated from the Simplified source via OpenCC (`zhconv`). External news/PDF
   headlines stay in their source language (not machine-translated offline).

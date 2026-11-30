@@ -72,9 +72,10 @@ def _report_text(at):
     return next((m.value for m in at.markdown if "Multi-Asset Plan" in m.value), "")
 
 
-def _fresh_dashboard(lang, result=None, **state):
+def _fresh_dashboard(lang=None, result=None, **state):
     at = AppTest.from_file("dashboard/app.py", default_timeout=300)
-    at.session_state["atlas_lang"] = lang
+    if lang is not None:
+        at.session_state["atlas_lang"] = lang
     if result is not None:
         at.session_state["atlas_result"] = result
     for key, value in state.items():
@@ -196,16 +197,31 @@ def test_basing_input_change_clears_advice_and_flags_bases(dashboard):
     assert any("regenerate it" in w.value for w in at.warning)
 
 
+def test_default_language_and_system_theme(dashboard):
+    at = _fresh_dashboard(None)
+    assert at.session_state["atlas_lang"] == "en"
+    assert at.session_state["atlas_theme"] == "auto"
+    assert "@media (prefers-color-scheme: dark)" in at.markdown[0].value
+    assert not at.exception
+
+
 def test_theme_switch_updates_css(dashboard):
     at = dashboard
-    dark_css = at.markdown[0].value
-    assert "--js-bg:        #070b12" in dark_css
+    auto_css = at.markdown[0].value
+    assert "@media (prefers-color-scheme: dark)" in auto_css
+    assert "--js-bg:        #070b12" in auto_css
     at.session_state["atlas_theme"] = "light"
     at.run()
     light_css = at.markdown[0].value
     assert "--js-bg:        #f6f7f9" in light_css
     assert "--js-bg:        #070b12" not in light_css
+    assert "prefers-color-scheme" not in light_css
     assert at.session_state["atlas_theme"] == "light"
+    at.session_state["atlas_theme"] = "dark"
+    at.run()
+    dark_css = at.markdown[0].value
+    assert "--js-bg:        #070b12" in dark_css
+    assert "prefers-color-scheme" not in dark_css
 
 
 def test_light_theme_persists_before_widget_creation(dashboard):
