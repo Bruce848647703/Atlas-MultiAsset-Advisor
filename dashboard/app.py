@@ -47,7 +47,7 @@ st.set_page_config(page_title="Atlas · Multi-Asset Advisor", layout="wide")
 
 # Jane Street-style theme (dark, data-dense, tabular figures, gold accent)
 _THEME = st.session_state.get(
-    "atlas_theme", st.session_state.get("atlas_theme_persist", "dark"))
+    "atlas_theme", st.session_state.get("atlas_theme_persist", "auto"))
 try:
     from style import theme_css as _theme_css  # noqa: E402
 except Exception:  # noqa: BLE001 - fallback if imported as package
@@ -64,7 +64,7 @@ st.markdown(_theme_css(_THEME), unsafe_allow_html=True)
 # Optional password gate (only enforced when ATLAS_ACCESS_TOKEN is set)
 # ----------------------------------------------------------------------
 _TOKEN = os.environ.get("ATLAS_ACCESS_TOKEN", "").strip()
-_lang0 = st.session_state.get("atlas_lang", "zh")
+_lang0 = st.session_state.get("atlas_lang", "en")
 if _TOKEN:
     if st.session_state.get("atlas_authed") is not True:
         st.title(t("gate.title", _lang0))
@@ -425,11 +425,11 @@ st.divider()
 # ----------------------------------------------------------------------
 with st.sidebar:
     st.header(t("side.inputs", lang))
-    _theme_options = ["dark", "light"]
+    _theme_options = ["auto", "light", "dark"]
     _theme_saved = st.session_state.get(
-        "atlas_theme", st.session_state.get("atlas_theme_persist", "dark"))
+        "atlas_theme", st.session_state.get("atlas_theme_persist", "auto"))
     if _theme_saved not in _theme_options:
-        _theme_saved = "dark"
+        _theme_saved = "auto"
     _theme_choice = st.selectbox(
         t("theme.label", lang), _theme_options,
         index=_theme_options.index(_theme_saved),

@@ -39,6 +39,7 @@ S = {
     "hero.side": ("适当性等级", "Suitability"),
     "language.label": ("语言", "Language"),
     "theme.label": ("界面主题", "Theme"),
+    "theme.auto": ("跟随系统", "System"),
     "theme.dark": ("深色科技", "Dark tech"),
     "theme.light": ("浅色简洁", "Light"),
     "app.disclaimer": ("量化生成，仅供研究参考，不构成投资建议。",
