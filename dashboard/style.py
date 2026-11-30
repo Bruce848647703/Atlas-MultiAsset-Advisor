@@ -243,6 +243,10 @@ h3 { font-weight: 650; }
   border-left: 3px solid var(--js-gold); background: #fffdf6;
   padding: 8px 14px; color: #555d69; border-radius: 0 8px 8px 0;
 }
+[data-testid="stVegaLiteChart"], .stVegaLiteChart {
+  background: #fff; border: 1px solid var(--js-border);
+  border-radius: 10px; padding: 8px; box-shadow: var(--js-shadow);
+}
 
 /* ---------- buttons ---------- */
 .stButton > button, .stDownloadButton > button {
@@ -381,3 +385,232 @@ hr { border: none; border-top: 1px solid var(--js-border); margin: 1.7rem 0; opa
 }
 </style>
 """
+
+DARK_CSS = """
+<style>
+:root {
+  --js-bg:        #070b12;
+  --js-panel:     #0e1622;
+  --js-panel-2:   #090e16;
+  --js-panel-3:   #121c2a;
+  --js-border:    #1c2939;
+  --js-border-2:  #2c3d54;
+  --js-text:      #e7eef9;
+  --js-muted:     #8a98ac;
+  --js-red:       #ff3b4f;
+  --js-red-dim:   #d31b31;
+  --js-red-soft:  rgba(255, 59, 79, .12);
+  --js-green:     #2dd4bf;
+  --js-gold:      #ffd166;
+  --js-blue:      #4cc9f0;
+  --js-shadow:    0 6px 24px rgba(0, 0, 0, .28);
+  --js-shadow-hover: 0 18px 48px rgba(0, 0, 0, .42);
+}
+
+/* ambient tech canvas */
+.stApp {
+  background:
+    radial-gradient(1100px 620px at 12% -10%, rgba(255, 59, 79, .12) 0%, transparent 60%),
+    radial-gradient(1000px 540px at 98% -5%, rgba(76, 201, 240, .09) 0%, transparent 58%),
+    radial-gradient(800px 500px at 0% 105%, rgba(255, 209, 102, .045) 0%, transparent 60%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px),
+    #070b12;
+  background-size: auto, auto, auto, 46px 46px, 46px 46px, auto;
+  color: var(--js-text);
+}
+p, li, span, label { color: var(--js-text); }
+[data-testid="stCaption"], .stCaption, small { color: var(--js-muted); }
+a { color: #ff6575; }
+a:hover { color: #ffd166; }
+
+h1, h2, h3, h4 { color: #f3f7fd; }
+.stSubheader { color: #eef4fc; border-bottom-color: var(--js-border); }
+
+/* glass metric cards */
+[data-testid="stMetric"] {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012)),
+    rgba(12, 19, 30, .74);
+  border: 1px solid rgba(120, 160, 210, .16);
+  box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, var(--js-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+[data-testid="stMetric"]::before {
+  background: linear-gradient(90deg, #ff3b4f 0%, #ff7a8a 38%, #4cc9f0 100%);
+}
+[data-testid="stMetric"]:hover { border-color: rgba(255, 59, 79, .45); box-shadow: var(--js-shadow-hover); }
+[data-testid="stMetricLabel"] { color: #93a1b5; }
+[data-testid="stMetricValue"] { color: #f8fbff; }
+
+/* tables / data grid */
+[data-testid="stDataFrame"] {
+  background: transparent;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: invert(.92) hue-rotate(180deg);
+}
+[data-testid="stDataFrame"] [role="columnheader"] {
+  background: #121d2b !important; color: #9fb0c6 !important;
+}
+[data-testid="stDataFrame"] [role="gridcell"] { color: #d9e4f2; }
+[data-testid="stDataFrame"] [role="row"]:nth-child(even) [role="gridcell"] {
+  background: #0a111b;
+}
+[data-testid="stTable"] th { color: #9fb0c6; }
+
+/* controls */
+.stButton > button, .stDownloadButton > button {
+  background: rgba(17, 27, 41, .88); color: #e8eef8;
+  border-color: #2c3d54;
+  box-shadow: 0 1px 0 rgba(255,255,255,.05) inset;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+  color: #ff8c98; border-color: rgba(255, 59, 79, .6);
+  box-shadow: 0 8px 22px rgba(255, 59, 79, .12);
+}
+.stButton > button[kind="primary"], button[data-testid="baseButton-primary"] {
+  background: linear-gradient(135deg, #ff3b4f 0%, #9e0c22 100%);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(255, 59, 79, .28);
+}
+.stButton > button[kind="primary"]:hover {
+  background: linear-gradient(135deg, #ff5567 0%, #bd1129 100%);
+  color: #fff;
+}
+.stDownloadButton > button::before { color: #ff7a8a; }
+
+.stTextInput input, .stNumberInput input, .stTextArea textarea,
+[data-baseweb="select"] > div, [data-baseweb="input"] {
+  background: #0b131e; color: #e8eef8; border-color: #26374d;
+}
+[data-testid="stNumberInput"] button,
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInputStepUp"] {
+  background: #0b131e !important; color: #dfe8f4 !important;
+  border-color: #26374d !important;
+}
+[data-testid="stNumberInput"] button:hover {
+  background: #17263a !important; color: #fff !important;
+}
+[data-testid="stNumberInputContainer"] > div > div {
+  background: #0b131e !important; color: #e8eef8 !important;
+  border-color: #26374d !important;
+}
+[data-testid="stNumberInputContainer"] input {
+  background: transparent !important; color: #e8eef8 !important;
+}
+.stTextInput input:focus, .stNumberInput input:focus, .stTextArea textarea:focus {
+  border-color: rgba(255, 59, 79, .8);
+  box-shadow: 0 0 0 3px rgba(255, 59, 79, .14);
+}
+label, .stSlider label { color: #a7b6ca; }
+[data-baseweb="select"] [role="button"] { color: #e8eef8; }
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="menu"] {
+  background: #0e1825; border-color: #26374d;
+}
+[data-baseweb="menu"] [role="option"] { color: #dfe8f4; }
+[data-baseweb="menu"] [role="option"]:hover { background: #18283b; }
+
+/* sidebar */
+[data-testid="stSidebar"] {
+  background:
+    radial-gradient(420px 260px at 50% 0%, rgba(255, 59, 79, .10) 0%, transparent 75%),
+    linear-gradient(180deg, #0b121d 0%, #080d15 100%);
+  border-right-color: rgba(120, 160, 210, .14);
+}
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] .stSubheader { color: #f3f7fd !important; }
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] li,
+[data-testid="stSidebar"] label { color: #dbe6f3; }
+[data-testid="stSidebar"] a[href^="#atlas-"] {
+  background: rgba(14, 23, 36, .72); border-color: #223247; color: #c3d0e0;
+}
+[data-testid="stSidebar"] a[href^="#atlas-"]:hover {
+  background: #111d2c; border-color: rgba(255, 59, 79, .5); color: #ff8c98;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+}
+
+/* expander shells */
+[data-testid="stExpander"] {
+  background: rgba(13, 21, 33, .72);
+  border-color: rgba(120, 160, 210, .16);
+  box-shadow: 0 1px 0 rgba(255,255,255,.035) inset, var(--js-shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+[data-testid="stExpander"]:hover { border-color: rgba(120, 160, 210, .30); }
+[data-testid="stExpander"] summary { color: #e6edf7; }
+[data-testid="stExpander"] summary:hover { color: #ff8c98; }
+[data-testid="stExpander"] summary svg { color: #8a98ac; }
+
+/* alerts */
+[data-testid="stAlert"] {
+  background: rgba(13, 21, 33, .82); border-color: rgba(120,160,210,.16);
+  color: #e6edf7; box-shadow: 0 1px 0 rgba(255,255,255,.035) inset;
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {
+  border-left-color: #ffd166; background: rgba(60, 48, 12, .28);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
+  border-left-color: #ff3b4f; background: rgba(66, 12, 22, .30);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {
+  border-left-color: #2dd4bf; background: rgba(8, 46, 43, .28);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
+  border-left-color: #4cc9f0; background: rgba(9, 36, 52, .30);
+}
+[data-testid="stAlertContainer"] {
+  background: transparent !important; color: #e6edf7 !important;
+}
+[data-testid^="stAlertContent"] { color: #e6edf7 !important; }
+[data-testid^="stAlertContent"] * { color: #e6edf7 !important; }
+
+/* markdown report on dark canvas */
+.stMarkdown { color: #dfe8f4; }
+.stMarkdown p, .stMarkdown li { color: #dfe8f4; }
+.stMarkdown table {
+  border-color: rgba(120,160,210,.18); background: rgba(12,19,30,.62);
+}
+.stMarkdown table th {
+  background: #121e2d; color: #a9b9cd; border-bottom-color: #223247;
+}
+.stMarkdown table td { color: #dbe6f3; border-bottom-color: #1a2738; }
+.stMarkdown table tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+.stMarkdown img {
+  background: #fff; border-color: rgba(120,160,210,.22);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+.stMarkdown blockquote {
+  background: rgba(50, 40, 12, .24); border-left-color: #ffd166; color: #cbd7e6;
+}
+.stMarkdown code { background: #111c2a; color: #ffb3bc; }
+.stMarkdown pre { background: #0b131e; border: 1px solid #223247; }
+.stImage img { border-radius: 10px; border: 1px solid rgba(120,160,210,.22); background: #fff; }
+
+/* upload / toggles / misc */
+[data-testid="stFileUploaderDropzone"] {
+  background: rgba(13,21,33,.72); border-color: #26374d; color: #cbd7e6;
+}
+[data-testid="stFileUploaderDropzone"] button { color: #e8eef8; }
+hr { border-top-color: #1c2939; }
+::-webkit-scrollbar-thumb { background: #26374d; border-color: #070b12; }
+::-webkit-scrollbar-thumb:hover { background: #3a4f68; }
+.stApp::before {
+  background: linear-gradient(90deg, #ff3b4f 0%, #ff7a8a 38%, #4cc9f0 72%, #ffd166 100%);
+  box-shadow: 0 0 22px rgba(255, 59, 79, .35);
+}
+[data-testid="stHeader"] { background: transparent; }
+</style>
+"""
+
+
+def theme_css(theme: str = "dark") -> str:
+    """Return the light base plus the dark tech overrides when requested."""
+    return CSS + (DARK_CSS if theme == "dark" else "")

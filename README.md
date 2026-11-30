@@ -505,7 +505,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (277)
+make test        # unit + integration tests (279)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -614,8 +614,8 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 277 tests (offline, synthetic provider)
-.streamlit/config.toml + dashboard/style.py  # Jane Street-style light theme
+tests/            # 279 tests (offline, synthetic provider)
+.streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
 .gitlab-ci.yml + DEMO.md  # optional GitLab mirror CI & live-demo script
@@ -623,16 +623,21 @@ Dockerfile / docker-compose.yml  # non-root runtime image + token-gated compose
 CONTRIBUTING.md / SECURITY.md  # dev workflow & deployment security notes
 ```
 
-## 6.5 Front-End Style (Jane Street)
+## 6.5 Front-End Style (dark tech default + light option)
 
-Modeled on janestreet.com's **bright, minimal, academic** aesthetic: white background +
-near-black text + signature red accent (`#d0001d`) + geometric sans-serif (Inter,
-approximating Alright Sans) + uppercase letter-spaced section labels + thin rules +
-hexagon motifs.
-- `.streamlit/config.toml`: Streamlit light theme (white / red primary / near-black text)
-- `dashboard/style.py`: injected CSS — metric cards, quote table, buttons, sidebar,
-  dividers, top red rule, red hexagon section markers, thin scrollbars
-- Header: black ATLAS + red hexagon SVG (the JS signature hex)
+Research-terminal visual system:
+- **Dark tech canvas** with subtle red/cyan/gold ambient gradients and a fine grid;
+  switchable to the original **light** theme from the sidebar.
+- **Editorial hero**: Atlas hex mark, research-workspace status, KPI badges and
+  C1–C5 suitability marker.
+- **Typography** from Google Fonts: Manrope (display), Inter (body),
+  JetBrains Mono (numbers/tabular data), with system fallbacks.
+- **Glass cards** for metrics and panels, neon red/cyan accents, hover elevation,
+  hairline borders and compact micro-labels.
+- **Charts** share a modern palette, white data panels, dotted grid and stronger
+  titles; both dashboard and exported reports use them.
+- **Responsive**: mobile hero reflow, stacked metric cards, no horizontal overflow;
+  focus-visible rings and reduced-motion support.
 - Global index board is one dense quote table, green/red change coloring (pandas Styler, needs `jinja2>=3.1.2`)
 - **Three-language UI** (`dashboard/i18n.py`): a top-right `Language:` selector switches 简体中文 /
   English / 繁體中文. UI labels, questionnaire, strategies, assets, basing, council,

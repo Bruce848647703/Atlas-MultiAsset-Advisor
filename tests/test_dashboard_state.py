@@ -196,6 +196,24 @@ def test_basing_input_change_clears_advice_and_flags_bases(dashboard):
     assert any("regenerate it" in w.value for w in at.warning)
 
 
+def test_theme_switch_updates_css(dashboard):
+    at = dashboard
+    dark_css = at.markdown[0].value
+    assert "--js-bg:        #070b12" in dark_css
+    at.session_state["atlas_theme"] = "light"
+    at.run()
+    light_css = at.markdown[0].value
+    assert "--js-bg:        #f6f7f9" in light_css
+    assert "--js-bg:        #070b12" not in light_css
+    assert at.session_state["atlas_theme"] == "light"
+
+
+def test_light_theme_persists_before_widget_creation(dashboard):
+    at = _fresh_dashboard("en", atlas_theme_persist="light")
+    assert "--js-bg:        #f6f7f9" in at.markdown[0].value
+    assert not at.exception
+
+
 def test_comparison_save_and_what_if(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()
