@@ -28,6 +28,16 @@ LANG_LABELS = {"zh": "简体中文", "en": "English", "zh-Hant": "繁體中文"}
 S = {
     # shell / gate
     "app.tagline": ("多元资产顾问 · 家办配置视角", "Multi-Asset Advisor · Family-Office Allocation"),
+    "hero.eyebrow": ("研究工作台", "Research workspace"),
+    "hero.desc": ("从适当性问卷、策略选择到压力测试、全球落位与可分享报告，一站式完成。",
+                  "From suitability and strategy selection to stress tests, global basing "
+                  "and shareable reports, in one workspace."),
+    "hero.assets": ("类资产", "assets"),
+    "hero.strategies": ("套策略", "strategies"),
+    "hero.tools": ("个工具", "tools"),
+    "hero.offline": ("本地优先 · 离线可用", "Local-first · offline-ready"),
+    "hero.side": ("适当性等级", "Suitability"),
+    "language.label": ("语言", "Language"),
     "app.disclaimer": ("量化生成，仅供研究参考，不构成投资建议。",
                        "Quant-generated research only. NOT investment advice."),
     "gate.title": ("Atlas 多元资产投资顾问", "Atlas Multi-Asset Advisor"),
