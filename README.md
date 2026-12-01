@@ -534,7 +534,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (288)
+make test        # unit + integration tests (295)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -546,6 +546,44 @@ make chat
 Streamlit dashboard (optional): `pip install streamlit jinja2 && make dashboard`
 — binds to `127.0.0.1:8501` by default; use `make dashboard-host TOKEN=...`
 (or Docker) for LAN/public access.
+
+### HTTP API (FastAPI)
+
+The deterministic core is also available as a stateless JSON API:
+
+```bash
+make api      # uvicorn api.main:app on 127.0.0.1:8000
+# or: uvicorn api.main:app --port 8000
+```
+
+Endpoints (interactive docs at `/docs`):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | liveness |
+| GET | `/api/v1/meta` | assets, strategies, questionnaire |
+| POST | `/api/v1/plan` | profile + weights + expected/backtest (+ optional report) |
+| POST | `/api/v1/holdings` | X-Ray + drift for supplied holdings |
+| POST | `/api/v1/monte-carlo` | wealth paths + scenarios |
+| POST | `/api/v1/glide-path` | de-risking schedule + goal projection |
+| POST | `/api/v1/brief` | daily brief / drift alerts |
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/plan \
+  -H 'Content-Type: application/json' \
+  -d '{"capital":600000,"include_report":true}' | jq .
+```
+
+Set `ATLAS_API_TOKEN` to require `Authorization: Bearer <token>`.
+Docker Compose starts the API on `127.0.0.1:8000` alongside the dashboard:
+
+```bash
+export ATLAS_ACCESS_TOKEN='dashboard-secret'
+export ATLAS_API_TOKEN='api-secret'      # optional but recommended
+docker compose up -d --build
+```
+
+The API never calls an LLM and never places orders.
 
 ### Sample output
 
@@ -636,6 +674,7 @@ invest_agent/
 config/           # assets.yaml, risk_profiles.yaml, agent.yaml
 integrations/kairos_strategies.py  # ★ 106-strategy lab / cached leaderboard
 scripts/run_demo.py         dashboard/app.py (streamlit)
+api/main.py                 # FastAPI service (stateless JSON endpoints)
 scripts/kairos_strategy_lab.py     # CLI: strategy leaderboard / single curve
 scripts/factor_forge_import.py     # CLI: report brief -> Factor JSON/code -> store
 scripts/rebalance_check.py         # CLI: target vs current weights -> drift/trades
@@ -644,7 +683,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 288 tests (offline, synthetic provider)
+tests/            # 295 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
