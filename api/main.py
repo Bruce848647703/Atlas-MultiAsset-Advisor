@@ -19,7 +19,8 @@ import hmac
 import os
 from typing import Any, Dict, List, Literal, Optional, Union
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from invest_agent.agent import InvestAgent
@@ -33,9 +34,14 @@ from invest_agent.validation import InputValidationError
 
 app = FastAPI(
     title="Atlas Multi-Asset Advisor API",
-    version="0.1.0",
+    version="0.1.1",
     description="Deterministic research API. Not investment advice; no orders.",
 )
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 class PlanRequest(BaseModel):

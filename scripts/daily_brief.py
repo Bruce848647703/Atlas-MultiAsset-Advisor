@@ -70,6 +70,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             monthly_contrib=args.monthly,
             strategy_id=None if args.strategy == "auto" else args.strategy,
             lang="en" if args.lang == "en" else "zh",
+            render_charts=False,
         )
         plan = res["plan"]
         horizon = args.years or plan.profile.horizon_years
