@@ -3,6 +3,17 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [Unreleased]
+
+### Added
+
+- Daily brief / drift-alert engine (`invest_agent/brief.py`): deterministic
+  rule-based alerts for suitability violations, portfolio drift, simulated
+  loss/drawdown, goal shortfall and tier risk budget.
+- Dashboard **Daily Brief / Drift Alerts** panel with Markdown/JSON downloads.
+- `scripts/daily_brief.py` and `make brief` for cron/CI monitoring; exits `1`
+  on critical suitability alerts.
+
 ## [v0.1.0] — 2026-11-30 · Research Preview
 
 First public release snapshot.

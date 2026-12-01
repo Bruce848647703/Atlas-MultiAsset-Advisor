@@ -446,6 +446,33 @@ Turns the current allocation into a goal-oriented plan:
   report sections, and the `get_glide_path` LLM tool (27th tool).
 - Deterministic and assumption-based (no taxes/fees), not a guarantee.
 
+### Daily Brief & Drift Alerts (`brief.py`)
+
+A compact review artefact for daily/weekly monitoring:
+
+- Snapshot of tier, strategy, capital, expected return/vol.
+- Rule-based alerts:
+  - suitability-cap violation;
+  - asset drift above a threshold;
+  - high simulated loss probability / drawdown;
+  - glide-path goal shortfall;
+  - plan volatility/return outside the tier budget.
+- Suggested actions, top drift trades and optional Monte Carlo / glide summaries.
+- Dashboard **Daily Brief / Drift Alerts** panel with Markdown + JSON download.
+- CLI for cron/CI:
+
+```bash
+make brief CAPITAL=600000 HOLDINGS=holdings.csv OUT=brief.md
+
+python scripts/daily_brief.py \
+  --capital 600000 --holdings holdings.csv --target 1200000 --years 5 \
+  --out brief.md
+```
+
+The command returns exit code `1` when a critical suitability alert is present,
+so a scheduler can trigger email/chat notifications. It never places orders and
+does not call an LLM.
+
 ### Shareable report export (`export.py`)
 
 The dashboard report exports three artefacts without any extra service:
@@ -507,7 +534,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (282)
+make test        # unit + integration tests (288)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -605,18 +632,19 @@ invest_agent/
                   #   rebalance(target-vs-current drift monitor) / glide_path
   data/           # base / synthetic / akshare / kairos / universe (26 assets)
   tools/          # 27 tools exposed to the LLM
-  charts.py, report.py, cli.py, export.py, compare.py
+  charts.py, report.py, cli.py, export.py, compare.py, brief.py
 config/           # assets.yaml, risk_profiles.yaml, agent.yaml
 integrations/kairos_strategies.py  # ★ 106-strategy lab / cached leaderboard
 scripts/run_demo.py         dashboard/app.py (streamlit)
 scripts/kairos_strategy_lab.py     # CLI: strategy leaderboard / single curve
 scripts/factor_forge_import.py     # CLI: report brief -> Factor JSON/code -> store
 scripts/rebalance_check.py         # CLI: target vs current weights -> drift/trades
+scripts/daily_brief.py             # CLI: plan + drift + MC + glide -> brief / alerts
 docs/               # architecture, portfolio math, factors, operations and testing
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 282 tests (offline, synthetic provider)
+tests/            # 288 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates

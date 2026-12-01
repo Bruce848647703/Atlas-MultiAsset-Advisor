@@ -1,4 +1,4 @@
-.PHONY: demo test lint eval sft chat dashboard dashboard-host docker-build docker-run kairos-lab rebalance evolve evolve-daemon evolve-daemon-stop
+.PHONY: demo test lint eval sft chat dashboard dashboard-host docker-build docker-run kairos-lab rebalance brief evolve evolve-daemon evolve-daemon-stop
 TOKEN ?=
 
 demo:            ## offline tri-strata demo -> examples/demo_outputs/
@@ -36,6 +36,10 @@ kairos-lab:      ## run the Kairos 106-strategy lab (sibling repos)
 rebalance:       ## drift check (TARGET=plan.json CURRENT=weights.json [VALUE=1000000])
 	@test -n "$(TARGET)" -a -n "$(CURRENT)" || { echo "error: TARGET and CURRENT are required"; exit 1; }
 	python3 scripts/rebalance_check.py --target '$(TARGET)' --current '$(CURRENT)' --value '$(or $(VALUE),1000000)'
+
+brief:           ## daily brief (CAPITAL=... [HOLDINGS=holdings.csv] [OUT=brief.md])
+	python3 scripts/daily_brief.py --capital '$(or $(CAPITAL),300000)' \
+		$(if $(HOLDINGS),--holdings '$(HOLDINGS)') $(if $(OUT),--out '$(OUT)')
 
 docker-run:      ## run the image (requires TOKEN=<secret>)
 	@test -n "$(TOKEN)" || { echo "error: TOKEN is required, e.g. make docker-run TOKEN='s3cret'"; exit 1; }
