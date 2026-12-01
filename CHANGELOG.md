@@ -5,6 +5,8 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+## [v0.1.1] — 2026-12-01
+
 ### Added
 
 - Daily brief / drift-alert engine (`invest_agent/brief.py`): deterministic
@@ -16,6 +18,12 @@ This project follows semantic versioning once a release is tagged.
 - FastAPI service (`api/main.py`, `make api`) with stateless endpoints for
   plan, holdings/drift, Monte Carlo, glide path and brief; optional Bearer-token
   auth; Docker Compose `api` service.
+
+### Engineering
+
+- 295 offline tests, API tests, CI and release pipeline run on the same suite.
+- Docker image now includes FastAPI/uvicorn and can run the dashboard or the
+  API via the shared entrypoint.
 
 ## [v0.1.0] — 2026-11-30 · Research Preview
 
