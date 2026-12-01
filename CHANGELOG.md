@@ -5,6 +5,8 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+## [v0.1.2] — 2026-12-02
+
 ### Added
 
 - Phase-1 A-share stock research pool (`equity/research.py`): 49-name curated
@@ -13,6 +15,10 @@ This project follows semantic versioning once a release is tagged.
 - Dashboard **A-Share Stock Research** panel + CSV/JSON downloads; FastAPI
   `/api/v1/stocks/research`.
 - Research-only: stocks are not allocated in the portfolio plan yet; C4/C5 only.
+
+### Engineering
+
+- 303 offline tests including stock research, API, dashboard, brief and release pipeline checks.
 
 ## [v0.1.1] — 2026-12-01
 
