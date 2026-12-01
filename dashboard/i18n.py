@@ -126,11 +126,13 @@ S = {
                   "- [适当性问卷](#atlas-questionnaire)\n"
                   "- [方案与结果](#atlas-plan)\n"
                   "- [方案对比](#atlas-compare)\n"
+                  "- [每日简报](#atlas-brief)\n"
                   "- [完整报告](#atlas-report)",
                   "- [Asset profile](#atlas-basing)\n"
                   "- [Suitability questionnaire](#atlas-questionnaire)\n"
                   "- [Plan & results](#atlas-plan)\n"
                   "- [Plan comparison](#atlas-compare)\n"
+                  "- [Daily brief](#atlas-brief)\n"
                   "- [Full report](#atlas-report)"),
     "side.capital": ("可投资本金 (CNY)", "Investable capital (CNY)"),
     "side.free_text": ("风险态度 / 目标补充", "Risk attitude / goal notes"),
@@ -438,6 +440,27 @@ S = {
     "glide.note": ("线性降风险、月末定投、确定性估算；未计税费与交易摩擦，仅供研究参考。",
                    "Linear de-risking, month-end contributions, deterministic estimate; "
                    "taxes/fees excluded. Research only."),
+    "brief.title": ("每日简报 / 漂移提醒", "Daily Brief / Drift Alerts"),
+    "brief.intro": ("把当前方案、持仓漂移、Monte Carlo 和目标进度汇总成一份可下载的简报；"
+                    "规则化提醒，不会自动下单。",
+                    "Combines the current plan, holdings drift, Monte Carlo and goal "
+                    "progress into a downloadable brief. Rule-based alerts; no orders."),
+    "brief.run": ("生成简报", "Generate brief"),
+    "brief.spinner": ("汇总方案、漂移、模拟与目标进度...",
+                      "Assembling plan, drift, simulations and goal progress..."),
+    "brief.error": ("简报生成失败：{err}", "Brief generation failed: {err}"),
+    "brief.none": ("生成后会显示规则提醒、漂移摘要和建议动作。",
+                   "Generate it to see rule-based alerts, drift summary and actions."),
+    "brief.alerts": ("提醒", "Alerts"),
+    "brief.no_alerts": ("暂无规则提醒。", "No rule-based alerts."),
+    "brief.actions": ("建议动作", "Suggested actions"),
+    "brief.status": ("状态", "Status"),
+    "brief.alert_count": ("提醒数", "Alerts"),
+    "brief.max_drift": ("最大偏离", "Max drift"),
+    "brief.goal": ("目标进度", "Goal progress"),
+    "brief.generated": ("生成时间：{ts}", "Generated: {ts}"),
+    "brief.download_md": ("下载 Markdown 简报", "Download Markdown brief"),
+    "brief.download_json": ("下载 JSON 简报", "Download JSON brief"),
     "compare.title": ("方案对比 / What-if 沙盘", "Plan Comparison / What-if"),
     "compare.intro": ("保存当前方案快照，或调整类别权重做 What-if；"
                       "并排比较预期收益、波动、夏普、回撤与类别权重。"

@@ -267,6 +267,21 @@ def test_reset_workbench_clears_results_but_keeps_inputs(dashboard):
     assert "capital_persist" in at.session_state
 
 
+def test_daily_brief_panel(dashboard):
+    at = dashboard
+    _button(at, "Generate plan").click().run()
+    next(b for b in at.button if b.key == "brief_run").click().run()
+    assert not at.exception
+    brief = at.session_state["atlas_brief"]
+    assert brief["schema"] == "atlas.brief.v1"
+    assert brief["actions"]
+    assert any(m.label == "Status" for m in at.metric)
+    assert any("Suggested actions" in m.value for m in at.markdown)
+
+    _button(at, "Generate plan").click().run()
+    assert "atlas_brief" not in at.session_state
+
+
 def test_glide_path_panel_and_report(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()

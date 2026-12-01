@@ -601,7 +601,7 @@ with st.sidebar:
                     "atlas_live_profile", "atlas_lab", "atlas_ensemble",
                     "atlas_forge", "atlas_forge_eval", "atlas_forge_pdf",
                     "atlas_custom_factors", "atlas_evolve",
-                    "atlas_saved_plans", "atlas_whatif",
+                    "atlas_saved_plans", "atlas_whatif", "atlas_brief",
                 ):
                     st.session_state.pop(_key, None)
                 from invest_agent.compare import CLASS_ORDER as _cmp_classes
@@ -731,6 +731,7 @@ if run:
         st.session_state.pop("atlas_mc", None)
         st.session_state.pop("atlas_attribution", None)
         st.session_state.pop("atlas_glide_path", None)
+        st.session_state.pop("atlas_brief", None)
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
         st.session_state.pop("atlas_whatif", None)
@@ -758,12 +759,14 @@ if _plan_stale:
     st.warning(t("gen.stale", lang, old=profile.tier, new=_risk_now.tier))
     if (st.session_state.get("atlas_final_advice")
             or st.session_state.get("atlas_council")
-            or st.session_state.get("atlas_glide_path")):
+            or st.session_state.get("atlas_glide_path")
+            or st.session_state.get("atlas_brief")):
         # These forward-looking outputs belong to the old plan; hiding them
         # avoids conclusions that contradict the current questionnaire.
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
         st.session_state.pop("atlas_glide_path", None)
+        st.session_state.pop("atlas_brief", None)
         st.session_state["atlas_final_advice_cleared"] = True
 st.subheader(t("res.title", lang, tier=profile.tier,
                tier_label=tier_label(profile.tier_info, lang),
@@ -1086,6 +1089,7 @@ with st.expander(t("holdings.title", lang), expanded=False):
                 try:
                     _hrows = holdings_lib.parse_csv(_hfile.getvalue())
                     st.session_state["atlas_holdings"] = holdings_lib.parse_holdings(_hrows)
+                    st.session_state.pop("atlas_brief", None)
                 except Exception as _he:  # noqa: BLE001
                     st.session_state["atlas_holdings"] = {
                         "available": False, "errors": [str(_he)],
@@ -1199,6 +1203,7 @@ with st.expander(t("mc.title", lang), expanded=False):
                     method=_mc_method, target_value=float(_mc_target))
                 _stress = mc_lib.stress_scenarios(plan)
                 st.session_state["atlas_mc"] = {"sim": _sim, "stress": _stress}
+                st.session_state.pop("atlas_brief", None)
             except Exception as _mce:  # noqa: BLE001
                 st.warning(t("mc.error", lang, err=_mce))
     _mcpack = st.session_state.get("atlas_mc")
@@ -1240,6 +1245,7 @@ with st.expander(t("attr.title", lang), expanded=False):
         with st.spinner(t("attr.spinner", lang)):
             try:
                 st.session_state["atlas_attribution"] = attr_lib.analyze(plan)
+                st.session_state.pop("atlas_brief", None)
             except Exception as _ate:  # noqa: BLE001
                 st.session_state["atlas_attribution"] = {
                     "available": False, "reason": str(_ate)}
@@ -1327,6 +1333,7 @@ with st.expander(t("glide.title", lang), expanded=False):
                 st.session_state["atlas_glide_path"] = glide_lib.build(
                     plan, target_value=float(_g_target), years=int(_g_years),
                     monthly_contrib=float(_g_contrib))
+                st.session_state.pop("atlas_brief", None)
             except Exception as _ge:  # noqa: BLE001
                 st.warning(t("glide.error", lang, err=_ge))
     _gp = st.session_state.get("atlas_glide_path")
@@ -1516,6 +1523,78 @@ with st.expander(t("compare.title", lang), expanded=False):
             _cw_rows.append(_row)
         st.markdown(f"**{t('compare.class_weights', lang)}**")
         st.dataframe(_cw_rows, hide_index=True, use_container_width=True)
+
+st.markdown('<div id="atlas-brief"></div>', unsafe_allow_html=True)
+with st.expander(t("brief.title", lang), expanded=False):
+    from invest_agent import brief as brief_lib  # noqa: E402
+    st.caption(t("brief.intro", lang))
+    if st.button(t("brief.run", lang), key="brief_run"):
+        with st.spinner(t("brief.spinner", lang)):
+            try:
+                st.session_state["atlas_brief"] = brief_lib.build_brief(
+                    plan,
+                    holdings=st.session_state.get("atlas_holdings"),
+                    monte_carlo=st.session_state.get("atlas_mc"),
+                    attribution=st.session_state.get("atlas_attribution"),
+                    glide_path=st.session_state.get("atlas_glide_path"),
+                    final_advice=st.session_state.get("atlas_final_advice"),
+                    lang="en" if lang == "en" else "zh")
+            except Exception as _be:  # noqa: BLE001
+                st.warning(t("brief.error", lang, err=_be))
+    _brief = st.session_state.get("atlas_brief")
+    _brief_lang = "en" if lang == "en" else "zh"
+    if not _brief:
+        st.info(t("brief.none", lang))
+    else:
+        _b_status = brief_lib.render_status(_brief.get("status", "ok"), _brief_lang)
+        if lang == "zh-Hant":
+            _b_status = to_hant(_b_status)
+        _bcol1, _bcol2, _bcol3, _bcol4 = st.columns(4)
+        _bcol1.metric(t("brief.status", lang), _b_status)
+        _bcol2.metric(t("brief.alert_count", lang), len(_brief.get("alerts") or []))
+        _bd = _brief.get("drift") or {}
+        _bcol3.metric(t("brief.max_drift", lang),
+                      "—" if not _bd else f"{_bd.get('max_asset_drift', 0):.1%}")
+        _bg = _brief.get("glide_path") or {}
+        _bcol4.metric(t("brief.goal", lang),
+                      "—" if _bg.get("target_progress") is None
+                      else f"{_bg['target_progress']:.1%}")
+        st.caption(t("brief.generated", lang, ts=_brief.get("generated_at", "—")))
+
+        st.markdown(f"**{t('brief.alerts', lang)}**")
+        if _brief.get("alerts"):
+            for _a in _brief["alerts"]:
+                _msg = brief_lib.render_alert(_a, _brief_lang)
+                if lang == "zh-Hant":
+                    _msg = to_hant(_msg)
+                _icon = "🔴" if _a["severity"] == "critical" else "🟠"
+                st.markdown(f"- {_icon} **{_a['severity'].upper()}** — {_msg}")
+        else:
+            st.caption(t("brief.no_alerts", lang))
+
+        st.markdown(f"**{t('brief.actions', lang)}**")
+        for _code in _brief.get("actions", []):
+            _act = brief_lib.render_action(_code, _brief_lang)
+            if lang == "zh-Hant":
+                _act = to_hant(_act)
+            st.markdown(f"- {_act}")
+
+        _brief_md = brief_lib.render_markdown(_brief, _brief_lang)
+        if lang == "zh-Hant":
+            _brief_md = to_hant(_brief_md)
+        from invest_agent import export as _export_lib  # noqa: E402
+        _bdl1, _bdl2 = st.columns(2)
+        with _bdl1:
+            st.download_button(
+                t("brief.download_md", lang), _brief_md,
+                file_name=_export_lib.timestamped_name("atlas_brief", "md"),
+                mime="text/markdown", key="dl_brief_md")
+        with _bdl2:
+            st.download_button(
+                t("brief.download_json", lang),
+                json.dumps(_brief, ensure_ascii=False, indent=2),
+                file_name=_export_lib.timestamped_name("atlas_brief", "json"),
+                mime="application/json", key="dl_brief_json")
 
 st.subheader(t("universe.title", lang))
 st.caption(t("universe.intro", lang))
