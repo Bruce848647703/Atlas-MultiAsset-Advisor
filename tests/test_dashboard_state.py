@@ -267,6 +267,21 @@ def test_reset_workbench_clears_results_but_keeps_inputs(dashboard):
     assert "capital_persist" in at.session_state
 
 
+def test_stock_research_panel(dashboard):
+    at = dashboard
+    _button(at, "Generate plan").click().run()
+    next(b for b in at.button if b.key == "stock_run").click().run()
+    assert not at.exception
+    research = at.session_state["atlas_stock_research"]
+    assert research["available"] is True
+    assert research["direct_stock_allowed"] is True
+    assert research["n_candidates"] > 0
+    assert any(m.label == "Candidates" for m in at.metric)
+
+    _button(at, "Generate plan").click().run()
+    assert "atlas_stock_research" not in at.session_state
+
+
 def test_daily_brief_panel(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()

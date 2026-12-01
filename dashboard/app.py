@@ -602,6 +602,7 @@ with st.sidebar:
                     "atlas_forge", "atlas_forge_eval", "atlas_forge_pdf",
                     "atlas_custom_factors", "atlas_evolve",
                     "atlas_saved_plans", "atlas_whatif", "atlas_brief",
+                    "atlas_stock_research",
                 ):
                     st.session_state.pop(_key, None)
                 from invest_agent.compare import CLASS_ORDER as _cmp_classes
@@ -732,6 +733,7 @@ if run:
         st.session_state.pop("atlas_attribution", None)
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_brief", None)
+        st.session_state.pop("atlas_stock_research", None)
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
         st.session_state.pop("atlas_whatif", None)
@@ -760,13 +762,15 @@ if _plan_stale:
     if (st.session_state.get("atlas_final_advice")
             or st.session_state.get("atlas_council")
             or st.session_state.get("atlas_glide_path")
-            or st.session_state.get("atlas_brief")):
+            or st.session_state.get("atlas_brief")
+            or st.session_state.get("atlas_stock_research")):
         # These forward-looking outputs belong to the old plan; hiding them
         # avoids conclusions that contradict the current questionnaire.
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_brief", None)
+        st.session_state.pop("atlas_stock_research", None)
         st.session_state["atlas_final_advice_cleared"] = True
 st.subheader(t("res.title", lang, tier=profile.tier,
                tier_label=tier_label(profile.tier_info, lang),
@@ -1700,6 +1704,121 @@ try:
             st.write(to_hant(_sk) if lang == "zh-Hant" else _sk)
 except Exception as _e:  # noqa: BLE001
     st.warning(t("factor.error", lang, err=_e))
+
+st.markdown('<div id="atlas-stocks"></div>', unsafe_allow_html=True)
+with st.expander(t("stocks.title", lang), expanded=False):
+    from invest_agent.equity import research as stock_lib  # noqa: E402
+    st.caption(t("stocks.intro", lang))
+    if profile.tier not in ("C4", "C5"):
+        st.info(t("stocks.tier_only", lang, tier=profile.tier))
+    else:
+        _ss1, _ss2, _ss3, _ss4, _ss5 = st.columns(5)
+        with _ss1:
+            _stock_n = st.selectbox(
+                t("stocks.top_n", lang), [10, 15, 20],
+                index=[10, 15, 20].index(
+                    int(st.session_state.get("stock_top_n_persist", 15))),
+                key="stock_top_n")
+            st.session_state["stock_top_n_persist"] = _stock_n
+        with _ss2:
+            _stock_modes = ["synthetic", "akshare"]
+            _stock_mode = st.selectbox(
+                t("stocks.data_mode", lang), _stock_modes,
+                index=_stock_modes.index(
+                    st.session_state.get("stock_mode_persist", "synthetic")),
+                format_func=lambda x: t("stocks.mode_synthetic", lang)
+                if x == "synthetic" else t("stocks.mode_akshare", lang),
+                key="stock_mode")
+            st.session_state["stock_mode_persist"] = _stock_mode
+        with _ss3:
+            _adv_opts = [0, 50_000_000, 100_000_000, 300_000_000]
+            _stock_adv = st.selectbox(
+                t("stocks.min_adv", lang), _adv_opts,
+                index=_adv_opts.index(
+                    int(st.session_state.get("stock_min_adv_persist", 50_000_000))),
+                format_func=lambda x: t("stocks.adv_unlimited", lang)
+                if x == 0 else f"¥{x / 1e6:.0f}M",
+                key="stock_min_adv")
+            st.session_state["stock_min_adv_persist"] = _stock_adv
+        with _ss4:
+            _stock_sector = st.selectbox(
+                t("stocks.sector_limit", lang), [1, 2, 3],
+                index=[1, 2, 3].index(
+                    int(st.session_state.get("stock_sector_limit_persist", 2))),
+                key="stock_sector_limit")
+            st.session_state["stock_sector_limit_persist"] = _stock_sector
+        with _ss5:
+            if st.button(t("stocks.run", lang), key="stock_run"):
+                with st.spinner(t("stocks.spinner", lang)):
+                    try:
+                        st.session_state["atlas_stock_research"] = \
+                            stock_lib.screen_stocks(
+                                profile.tier, provider_name=_stock_mode,
+                                top_n=int(_stock_n),
+                                min_adv=float(_stock_adv),
+                                sector_limit=int(_stock_sector))
+                    except Exception as _se:  # noqa: BLE001
+                        st.warning(t("stocks.error", lang, err=_se))
+        _sr = st.session_state.get("atlas_stock_research")
+        if not _sr:
+            st.info(t("stocks.none", lang))
+        elif not _sr.get("available"):
+            st.info(t("stocks.no_candidates", lang))
+            if _sr.get("excluded"):
+                st.caption(" · ".join(
+                    sorted({e.get("reason", "") for e in _sr["excluded"]})))
+        else:
+            _sc1, _sc2, _sc3 = st.columns(3)
+            _sc1.metric(t("stocks.universe", lang), _sr["n_universe"])
+            _sc2.metric(t("stocks.eligible", lang), _sr["n_eligible"])
+            _sc3.metric(t("stocks.candidates", lang), _sr["n_candidates"])
+            st.caption(f"{t('stocks.data_source', lang)}: {_sr['data_source']} · "
+                       f"{_sr['as_of']}")
+            _factor_labels = {
+                "momentum": t("stocks.factor.momentum", lang),
+                "low_vol": t("stocks.factor.low_vol", lang),
+                "drawdown": t("stocks.factor.drawdown", lang),
+                "trend": t("stocks.factor.trend", lang),
+                "liquidity": t("stocks.factor.liquidity", lang),
+            }
+            _srows = []
+            for _i, _r in enumerate(_sr["candidates"], 1):
+                _sname = _r["name_en"] if lang == "en" else _r["name_zh"]
+                _ssec = (_r["sector"].replace("_", " ").title()
+                         if lang == "en" else _r["sector_zh"])
+                _adv = (f"¥{_r['adv20'] / 1e6:.0f}M" if lang == "en"
+                        else f"¥{_r['adv20'] / 1e8:.1f}亿")
+                _srows.append({
+                    t("stocks.rank", lang): _i,
+                    t("stocks.name", lang): _sname,
+                    t("stocks.symbol", lang): _r["symbol"],
+                    t("stocks.sector", lang): _ssec,
+                    t("stocks.score", lang): f"{_r['score']:+.2f}",
+                    t("stocks.momentum", lang): f"{_r['momentum']:+.1%}",
+                    t("stocks.vol", lang): f"{_r['vol']:.1%}",
+                    t("stocks.mdd", lang): f"{_r['max_drawdown']:.1%}",
+                    t("stocks.trend", lang): f"{_r['trend']:+.1%}",
+                    t("stocks.adv", lang): _adv,
+                    t("stocks.factors", lang): ", ".join(
+                        _factor_labels.get(x, x) for x in _r["top_factors"]),
+                    t("stocks.tags", lang): ", ".join(_r["tags"]),
+                })
+            st.dataframe(_srows, hide_index=True, use_container_width=True)
+            import pandas as _pd  # noqa: E402
+            _scsv = _pd.DataFrame(_sr["candidates"]).to_csv(index=False)
+            _sd1, _sd2 = st.columns(2)
+            with _sd1:
+                st.download_button(
+                    t("stocks.download_csv", lang), _scsv,
+                    file_name="atlas_stock_research.csv", mime="text/csv",
+                    key="dl_stocks_csv")
+            with _sd2:
+                st.download_button(
+                    t("stocks.download_json", lang),
+                    json.dumps(_sr, ensure_ascii=False, indent=2),
+                    file_name="atlas_stock_research.json",
+                    mime="application/json", key="dl_stocks_json")
+            st.caption(t("stocks.note", lang))
 
 with st.expander(t("factor.kb", lang)):
     _cat = default_catalog()

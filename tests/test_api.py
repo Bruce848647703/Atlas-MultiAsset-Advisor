@@ -67,6 +67,18 @@ def test_monte_carlo_and_glide(client):
     assert gp.json()["glide_path"]["available"] is True
 
 
+def test_stock_research_endpoint(client):
+    r = client.post("/api/v1/stocks/research", json={
+        "tier": "C4", "provider": "synthetic", "top_n": 8,
+        "min_adv": 0, "sector_limit": 2,
+    })
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["available"] is True
+    assert data["direct_stock_allowed"] is True
+    assert 5 <= data["n_candidates"] <= 8
+
+
 def test_brief_endpoint(client):
     r = client.post("/api/v1/brief", json={
         "capital": 300_000, "target_value": 800_000, "years": 3,

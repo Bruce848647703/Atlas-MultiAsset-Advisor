@@ -430,6 +430,30 @@ Explains the plan instead of only showing it:
 - Attribution uses current weights as a transparent static-weight approximation;
   it is explanation, not a performance guarantee.
 
+### A-Share Stock Research Pool ★ (`equity/research.py`)
+
+Phase 1 of the individual-stock expansion: **research only, not allocated in the
+plan**.
+
+- Curated 49-name A-share research pool (`config/stock_universe.yaml`) across
+  banks, consumer, healthcare, semis, new energy, utilities, materials, transport,
+  construction and more.
+- Price/volume factor screen:
+  - 12-1 momentum;
+  - 12-month volatility;
+  - max drawdown;
+  - trend;
+  - 20-day average turnover / liquidity.
+- Sector-neutral z-scores, configurable top-N and per-sector cap.
+- Liquidity, tier and ST/history filters.
+- **C4/C5 only** for direct stock research.
+- Data: deterministic synthetic panel by default; `merged`/akshare monthly
+  adjusted prices with cache and synthetic fallback.
+- Dashboard **A-Share Stock Research** panel + CSV/JSON download + FastAPI
+  `/api/v1/stocks/research`.
+- Explicitly excludes fundamentals/PIT survivorship adjustments in phase 1;
+  those are the next step before any stock allocation.
+
 ### Goal Planning & Glide Path ★ (`portfolio/glide_path.py`)
 
 Turns the current allocation into a goal-oriented plan:
@@ -534,7 +558,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (295)
+make test        # unit + integration tests (303)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -566,6 +590,7 @@ Endpoints (interactive docs at `/docs`):
 | POST | `/api/v1/holdings` | X-Ray + drift for supplied holdings |
 | POST | `/api/v1/monte-carlo` | wealth paths + scenarios |
 | POST | `/api/v1/glide-path` | de-risking schedule + goal projection |
+| POST | `/api/v1/stocks/research` | A-share stock research pool / factor screen |
 | POST | `/api/v1/brief` | daily brief / drift alerts |
 
 ```bash
@@ -664,6 +689,7 @@ invest_agent/
   integrations/   # ★ kairos.py / kairos_strategies.py / factor_forge.py
   factors/        # ★ loader / lens / enrich(live factors) / factor_store /
                   #   factor_evolution / report_pdf_miner
+  equity/         # ★ A-share research pool + price/volume factor screen
   advisor.py      # strategy-driven allocation pipeline
   portfolio/      # metrics / optimizer(MV+maxSharpe+minVol+riskParity) /
                   #   backtest(walk-forward) / tactical(momentum+trend gate) /
@@ -671,7 +697,7 @@ invest_agent/
   data/           # base / synthetic / akshare / kairos / universe (26 assets)
   tools/          # 27 tools exposed to the LLM
   charts.py, report.py, cli.py, export.py, compare.py, brief.py
-config/           # assets.yaml, risk_profiles.yaml, agent.yaml
+config/           # assets.yaml, stock_universe.yaml, risk_profiles.yaml, agent.yaml
 integrations/kairos_strategies.py  # ★ 106-strategy lab / cached leaderboard
 scripts/run_demo.py         dashboard/app.py (streamlit)
 api/main.py                 # FastAPI service (stateless JSON endpoints)
@@ -683,7 +709,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 295 tests (offline, synthetic provider)
+tests/            # 303 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
