@@ -2,6 +2,11 @@
 # Container entrypoint: fail closed when no access token is configured.
 set -eu
 
+# Allow running an alternate command (e.g. the FastAPI service) in the same image.
+if [ "$#" -gt 0 ]; then
+    exec "$@"
+fi
+
 if [ -z "${ATLAS_ACCESS_TOKEN:-}" ]; then
     if [ "${ATLAS_ALLOW_INSECURE:-0}" != "1" ]; then
         echo "error: ATLAS_ACCESS_TOKEN is required." >&2

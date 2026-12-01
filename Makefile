@@ -1,4 +1,4 @@
-.PHONY: demo test lint eval sft chat dashboard dashboard-host docker-build docker-run kairos-lab rebalance brief evolve evolve-daemon evolve-daemon-stop
+.PHONY: demo test lint eval sft chat api dashboard dashboard-host docker-build docker-run kairos-lab rebalance brief evolve evolve-daemon evolve-daemon-stop
 TOKEN ?=
 
 demo:            ## offline tri-strata demo -> examples/demo_outputs/
@@ -18,6 +18,9 @@ sft:             ## generate SFT conversations for local fine-tuning
 
 chat:            ## interactive CLI (LLM if key set, else offline pipeline)
 	python3 -m invest_agent.cli
+
+api:             ## FastAPI service on 127.0.0.1:8000
+	python3 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 
 dashboard:       ## streamlit UI on 127.0.0.1:8501 (pip install streamlit)
 	python3 -m streamlit run dashboard/app.py

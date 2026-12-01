@@ -63,7 +63,8 @@ class InvestAgent:
                      timing=None,
                      satellite_strategy: Optional[str] = None,
                      satellite_budget: float = 0.0,
-                     lang: str = "zh"):
+                     lang: str = "zh",
+                     render_charts: bool = True):
         """Deterministic end-to-end plan without the LLM.
 
         `timing` accepts either a free-text view ("看空A股，看多加密") or a
@@ -85,7 +86,7 @@ class InvestAgent:
                           timing_view=view, satellite_strategy=satellite_strategy,
                           satellite_budget=satellite_budget)
         self.ctx.plan = plan
-        charts = render_all(plan, self.ctx.output_dir)
+        charts = render_all(plan, self.ctx.output_dir) if render_charts else {}
         report = build_report(plan, charts, lang=lang)
         return {
             "profile": profile, "plan": plan, "charts": charts, "report": report,

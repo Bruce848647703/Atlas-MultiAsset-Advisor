@@ -13,6 +13,9 @@ This project follows semantic versioning once a release is tagged.
 - Dashboard **Daily Brief / Drift Alerts** panel with Markdown/JSON downloads.
 - `scripts/daily_brief.py` and `make brief` for cron/CI monitoring; exits `1`
   on critical suitability alerts.
+- FastAPI service (`api/main.py`, `make api`) with stateless endpoints for
+  plan, holdings/drift, Monte Carlo, glide path and brief; optional Bearer-token
+  auth; Docker Compose `api` service.
 
 ## [v0.1.0] — 2026-11-30 · Research Preview
 

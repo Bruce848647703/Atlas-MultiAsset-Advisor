@@ -20,6 +20,29 @@ services:
     # Image-level HEALTHCHECK applies; keep the default stop grace period short.
     stop_grace_period: 20s
 
+  api:
+    build: .
+    image: atlas-multiasset-advisor:latest
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ATLAS_API_TOKEN: ${ATLAS_API_TOKEN:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ATLAS_FACTOR_DIR: ${ATLAS_FACTOR_DIR:-}
+      TZ: Asia/Shanghai
+    volumes:
+      - atlas-cache:/app/data_cache
+      - atlas-outputs:/app/examples/demo_outputs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 20s
+
 volumes:
   atlas-data:
   atlas-cache:
