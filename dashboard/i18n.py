@@ -126,12 +126,14 @@ S = {
                   "- [适当性问卷](#atlas-questionnaire)\n"
                   "- [方案与结果](#atlas-plan)\n"
                   "- [方案对比](#atlas-compare)\n"
+                  "- [股票研究](#atlas-stocks)\n"
                   "- [每日简报](#atlas-brief)\n"
                   "- [完整报告](#atlas-report)",
                   "- [Asset profile](#atlas-basing)\n"
                   "- [Suitability questionnaire](#atlas-questionnaire)\n"
                   "- [Plan & results](#atlas-plan)\n"
                   "- [Plan comparison](#atlas-compare)\n"
+                  "- [Stock research](#atlas-stocks)\n"
                   "- [Daily brief](#atlas-brief)\n"
                   "- [Full report](#atlas-report)"),
     "side.capital": ("可投资本金 (CNY)", "Investable capital (CNY)"),
@@ -562,6 +564,59 @@ S = {
     "factor.skipped": ("仍不可计算的因子族（需日频个股财务/分析师数据）",
                        "Factor families not computable here (need daily stock/fundamental data)"),
     "factor.error": ("因子筛选不可用：{err}", "Factor screening unavailable: {err}"),
+    "stocks.title": ("A股股票研究池", "A-Share Stock Research"),
+    "stocks.intro": ("从 49 只 A 股研究池中按动量、低波、回撤、趋势与流动性筛选。"
+                     "第一阶段仅做研究展示，不进入组合、不下单。"
+                     "默认离线合成；切换到 akshare 时首次拉取可能较慢。",
+                     "Screens a 49-name A-share research pool by momentum, low-vol, "
+                     "drawdown, trend and liquidity. Phase 1 is research-only: stocks "
+                     "are not allocated in the plan and no orders are placed. Synthetic "
+                     "data is the default; akshare may be slow on first fetch."),
+    "stocks.run": ("运行股票筛选", "Run stock screen"),
+    "stocks.spinner": ("计算价格/成交量因子并做行业中性化...",
+                       "Computing price/volume factors with sector neutralisation..."),
+    "stocks.error": ("股票筛选失败：{err}", "Stock screening failed: {err}"),
+    "stocks.tier_only": ("直接股票研究仅对 C4/C5 适当性等级开放。当前为 {tier}。",
+                         "Direct stock research is available for C4/C5 suitability only. "
+                         "Current tier: {tier}."),
+    "stocks.data_mode": ("股票数据", "Stock data"),
+    "stocks.mode_synthetic": ("离线合成（默认）", "Synthetic (default)"),
+    "stocks.mode_akshare": ("akshare 行情（需网络）", "akshare prices (network)"),
+    "stocks.top_n": ("保留数量", "Names"),
+    "stocks.min_adv": ("最低 20 日成交额", "Min 20d turnover"),
+    "stocks.adv_unlimited": ("不限", "Any"),
+    "stocks.sector_limit": ("单行业上限", "Per-sector cap"),
+    "stocks.universe": ("研究池", "Universe"),
+    "stocks.eligible": ("通过筛选", "Eligible"),
+    "stocks.candidates": ("入选", "Candidates"),
+    "stocks.data_source": ("数据源", "Data source"),
+    "stocks.rank": ("#", "#"),
+    "stocks.name": ("股票", "Stock"),
+    "stocks.symbol": ("代码", "Symbol"),
+    "stocks.sector": ("行业", "Sector"),
+    "stocks.score": ("综合分", "Score"),
+    "stocks.momentum": ("12-1 动量", "12-1 momentum"),
+    "stocks.vol": ("12m 波动", "12m vol"),
+    "stocks.mdd": ("12m 回撤", "12m drawdown"),
+    "stocks.trend": ("趋势", "Trend"),
+    "stocks.adv": ("成交额", "Turnover"),
+    "stocks.factors": ("主要因子", "Top factors"),
+    "stocks.tags": ("标签", "Tags"),
+    "stocks.factor.momentum": ("动量", "Momentum"),
+    "stocks.factor.low_vol": ("低波", "Low vol"),
+    "stocks.factor.drawdown": ("回撤", "Drawdown"),
+    "stocks.factor.trend": ("趋势", "Trend"),
+    "stocks.factor.liquidity": ("流动性", "Liquidity"),
+    "stocks.none": ("点击“运行股票筛选”查看研究池。",
+                    "Run the stock screen to see the research pool."),
+    "stocks.no_candidates": ("当前条件下没有合格股票。",
+                             "No eligible stocks under the current filters."),
+    "stocks.note": ("第一阶段仅使用价格/成交量因子；未含基本面/PIT 数据，"
+                    "结果不进入组合，不构成投资建议。",
+                    "Phase 1 uses price/volume factors only; fundamentals/PIT data are "
+                    "not included. Results do not enter the plan and are not investment advice."),
+    "stocks.download_csv": ("下载研究池 CSV", "Download research CSV"),
+    "stocks.download_json": ("下载研究池 JSON", "Download research JSON"),
     "factor.kb": ("因子库", "Factor Knowledge Base"),
     "factor.kb_stats": ("共 {n} 个因子 · {c} 个类别 · {r} 条记录",
                         "{n} factors · {c} categories · {r} records"),

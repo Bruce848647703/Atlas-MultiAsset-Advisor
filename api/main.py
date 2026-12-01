@@ -27,6 +27,7 @@ from invest_agent.agent import InvestAgent
 from invest_agent.brief import build_brief, render_markdown
 from invest_agent.compare import class_weights as plan_class_weights
 from invest_agent.data.universe import build_universe
+from invest_agent.equity import research as stock_research
 from invest_agent.portfolio import glide_path, holdings, monte_carlo
 from invest_agent.risk_profiler import QUESTIONS
 from invest_agent.strategy import STRATEGY_MENU
@@ -85,6 +86,16 @@ class BriefRequest(PlanRequest):
     years: Optional[int] = Field(None, ge=1, le=40)
     mc_paths: int = Field(1_000, ge=100, le=5_000)
     include_markdown: bool = False
+
+
+class StockResearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tier: Literal["C1", "C2", "C3", "C4", "C5"] = "C4"
+    provider: Literal["synthetic", "merged", "kairos", "akshare"] = "synthetic"
+    top_n: int = Field(15, ge=5, le=30)
+    min_adv: float = Field(50_000_000, ge=0.0)
+    sector_limit: int = Field(2, ge=1, le=5)
 
 
 def _api_token() -> str:
@@ -248,6 +259,13 @@ def create_glide_path(req: GlidePathRequest) -> Dict[str, Any]:
                              if req.monthly_contrib is not None
                              else plan.monthly_contrib)),
     }
+
+
+@app.post("/api/v1/stocks/research", dependencies=[Depends(require_token)])
+def stock_research_endpoint(req: StockResearchRequest) -> Dict[str, Any]:
+    return stock_research.screen_stocks(
+        req.tier, provider_name=req.provider, top_n=req.top_n,
+        min_adv=req.min_adv, sector_limit=req.sector_limit)
 
 
 @app.post("/api/v1/brief", dependencies=[Depends(require_token)])

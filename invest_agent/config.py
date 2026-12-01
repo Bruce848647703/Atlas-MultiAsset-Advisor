@@ -30,6 +30,7 @@ def load_config(force: bool = False) -> Dict[str, Any]:
     cfg.update(_load("agent.yaml"))
     cfg["assets"] = _load("assets.yaml")
     cfg["risk"] = _load("risk_profiles.yaml")
+    cfg["stock_universe"] = _load("stock_universe.yaml")
     # Machine-specific paths belong in the environment, not in committed YAML.
     factor_dir = os.environ.get("ATLAS_FACTOR_DIR")
     if factor_dir is not None:
@@ -48,6 +49,14 @@ def asset_universe() -> list:
 
 def class_priors() -> Dict[str, Dict[str, float]]:
     return load_config()["assets"]["class_priors"]
+
+
+def stock_universe() -> list:
+    return load_config()["stock_universe"]["stocks"]
+
+
+def stock_settings() -> Dict[str, Any]:
+    return load_config()["stock_universe"]["settings"]
 
 
 def risk_tiers() -> Dict[str, Any]:

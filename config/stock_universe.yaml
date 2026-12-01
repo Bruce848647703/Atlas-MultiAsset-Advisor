@@ -1,0 +1,765 @@
+meta:
+  as_of: '2026-12-01'
+  note: Curated A-share research pool; price/volume factors only in phase 1.
+settings:
+  min_history_months: 36
+  default_top_n: 15
+  sector_limit: 2
+  min_adv_default: 50000000
+  factor_weights:
+    momentum: 0.35
+    low_vol: 0.25
+    drawdown: 0.2
+    trend: 0.1
+    liquidity: 0.1
+stocks:
+- id: cn_600519
+  symbol_ak: '600519'
+  name_zh: 贵州茅台
+  name_en: Kweichow Moutai
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 白酒
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  - dividend
+  market: CN
+  st: false
+- id: cn_000858
+  symbol_ak: 000858
+  name_zh: 五粮液
+  name_en: Wuliangye
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 白酒
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  market: CN
+  st: false
+- id: cn_600887
+  symbol_ak: '600887'
+  name_zh: 伊利股份
+  name_en: Yili
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 乳制品
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - defensive
+  - dividend
+  market: CN
+  st: false
+- id: cn_603288
+  symbol_ak: '603288'
+  name_zh: 海天味业
+  name_en: Haitian
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 调味品
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  market: CN
+  st: false
+- id: cn_600036
+  symbol_ak: '600036'
+  name_zh: 招商银行
+  name_en: China Merchants Bank
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 银行
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  - dividend
+  market: CN
+  st: false
+- id: cn_601398
+  symbol_ak: '601398'
+  name_zh: 工商银行
+  name_en: ICBC
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 银行
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - defensive
+  market: CN
+  st: false
+- id: cn_601318
+  symbol_ak: '601318'
+  name_zh: 中国平安
+  name_en: Ping An
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 保险
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  market: CN
+  st: false
+- id: cn_600030
+  symbol_ak: '600030'
+  name_zh: 中信证券
+  name_en: CITIC Securities
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 券商
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - high_beta
+  market: CN
+  st: false
+- id: cn_300059
+  symbol_ak: '300059'
+  name_zh: 东方财富
+  name_en: East Money
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 互联网金融
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  - high_beta
+  market: CN
+  st: false
+- id: cn_300750
+  symbol_ak: '300750'
+  name_zh: 宁德时代
+  name_en: CATL
+  sector: new_energy
+  sector_zh: 新能源
+  industry_zh: 动力电池
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_002594
+  symbol_ak: 002594
+  name_zh: 比亚迪
+  name_en: BYD
+  sector: new_energy
+  sector_zh: 新能源
+  industry_zh: 新能源车
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_601012
+  symbol_ak: '601012'
+  name_zh: 隆基绿能
+  name_en: LONGi
+  sector: new_energy
+  sector_zh: 新能源
+  industry_zh: 光伏
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - high_beta
+  - cyclical
+  market: CN
+  st: false
+- id: cn_300274
+  symbol_ak: '300274'
+  name_zh: 阳光电源
+  name_en: Sungrow
+  sector: new_energy
+  sector_zh: 新能源
+  industry_zh: 光伏
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_600276
+  symbol_ak: '600276'
+  name_zh: 恒瑞医药
+  name_en: Hengrui Pharma
+  sector: healthcare
+  sector_zh: 医药
+  industry_zh: 创新药
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  market: CN
+  st: false
+- id: cn_300760
+  symbol_ak: '300760'
+  name_zh: 迈瑞医疗
+  name_en: Mindray
+  sector: healthcare
+  sector_zh: 医药
+  industry_zh: 医疗器械
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  - growth
+  market: CN
+  st: false
+- id: cn_603259
+  symbol_ak: '603259'
+  name_zh: 药明康德
+  name_en: WuXi AppTec
+  sector: healthcare
+  sector_zh: 医药
+  industry_zh: CXO
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_300015
+  symbol_ak: '300015'
+  name_zh: 爱尔眼科
+  name_en: Aier Eye
+  sector: healthcare
+  sector_zh: 医药
+  industry_zh: 医疗服务
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_688981
+  symbol_ak: '688981'
+  name_zh: 中芯国际
+  name_en: SMIC
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 半导体
+  board: star
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - high_beta
+  market: CN
+  st: false
+- id: cn_603501
+  symbol_ak: '603501'
+  name_zh: 韦尔股份
+  name_en: Will Semiconductor
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 半导体
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_002371
+  symbol_ak: '002371'
+  name_zh: 北方华创
+  name_en: NAURA
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 半导体设备
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_002415
+  symbol_ak: '002415'
+  name_zh: 海康威视
+  name_en: Hikvision
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 安防
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  market: CN
+  st: false
+- id: cn_002475
+  symbol_ak: '002475'
+  name_zh: 立讯精密
+  name_en: Luxshare
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 消费电子
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_002230
+  symbol_ak: '002230'
+  name_zh: 科大讯飞
+  name_en: iFlytek
+  sector: tech
+  sector_zh: 科技
+  industry_zh: AI软件
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  - high_beta
+  market: CN
+  st: false
+- id: cn_688111
+  symbol_ak: '688111'
+  name_zh: 金山办公
+  name_en: Kingsoft Office
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 办公软件
+  board: star
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  - growth
+  market: CN
+  st: false
+- id: cn_601138
+  symbol_ak: '601138'
+  name_zh: 工业富联
+  name_en: Foxconn Industrial
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 电子制造
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags: []
+  market: CN
+  st: false
+- id: cn_300308
+  symbol_ak: '300308'
+  name_zh: 中际旭创
+  name_en: Innolight
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 光模块
+  board: chinext
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  - high_beta
+  market: CN
+  st: false
+- id: cn_600941
+  symbol_ak: '600941'
+  name_zh: 中国移动
+  name_en: China Mobile
+  sector: telecom
+  sector_zh: 通信
+  industry_zh: 运营商
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - defensive
+  market: CN
+  st: false
+- id: cn_600900
+  symbol_ak: '600900'
+  name_zh: 长江电力
+  name_en: Yangtze Power
+  sector: utilities
+  sector_zh: 公用事业
+  industry_zh: 水电
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - defensive
+  market: CN
+  st: false
+- id: cn_601985
+  symbol_ak: '601985'
+  name_zh: 中国核电
+  name_en: CNNC
+  sector: utilities
+  sector_zh: 公用事业
+  industry_zh: 核电
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  market: CN
+  st: false
+- id: cn_601088
+  symbol_ak: '601088'
+  name_zh: 中国神华
+  name_en: China Shenhua
+  sector: energy
+  sector_zh: 能源
+  industry_zh: 煤炭
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601857
+  symbol_ak: '601857'
+  name_zh: 中国石油
+  name_en: PetroChina
+  sector: energy
+  sector_zh: 能源
+  industry_zh: 石油
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601899
+  symbol_ak: '601899'
+  name_zh: 紫金矿业
+  name_en: Zijin Mining
+  sector: materials
+  sector_zh: 材料
+  industry_zh: 有色金属
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_600309
+  symbol_ak: '600309'
+  name_zh: 万华化学
+  name_en: Wanhua Chemical
+  sector: materials
+  sector_zh: 材料
+  industry_zh: 化工
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_600585
+  symbol_ak: '600585'
+  name_zh: 海螺水泥
+  name_en: Conch Cement
+  sector: materials
+  sector_zh: 材料
+  industry_zh: 建材
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_000333
+  symbol_ak: '000333'
+  name_zh: 美的集团
+  name_en: Midea
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 家电
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - quality
+  - dividend
+  market: CN
+  st: false
+- id: cn_000002
+  symbol_ak: '000002'
+  name_zh: 万科A
+  name_en: Vanke
+  sector: real_estate
+  sector_zh: 地产
+  industry_zh: 地产
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601668
+  symbol_ak: '601668'
+  name_zh: 中国建筑
+  name_en: China State Construction
+  sector: construction
+  sector_zh: 建筑
+  industry_zh: 建筑
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  market: CN
+  st: false
+- id: cn_601816
+  symbol_ak: '601816'
+  name_zh: 京沪高铁
+  name_en: Beijing-Shanghai HSR
+  sector: transport
+  sector_zh: 交运
+  industry_zh: 铁路
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - defensive
+  - dividend
+  market: CN
+  st: false
+- id: cn_002352
+  symbol_ak: '002352'
+  name_zh: 顺丰控股
+  name_en: SF Holding
+  sector: transport
+  sector_zh: 交运
+  industry_zh: 物流
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_600031
+  symbol_ak: '600031'
+  name_zh: 三一重工
+  name_en: Sany
+  sector: industrials
+  sector_zh: 工业
+  industry_zh: 机械
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_600150
+  symbol_ak: '600150'
+  name_zh: 中国船舶
+  name_en: CSSC
+  sector: industrials
+  sector_zh: 工业
+  industry_zh: 船舶
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601111
+  symbol_ak: '601111'
+  name_zh: 中国国航
+  name_en: Air China
+  sector: transport
+  sector_zh: 交运
+  industry_zh: 航空
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601601
+  symbol_ak: '601601'
+  name_zh: 中国太保
+  name_en: CPIC
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 保险
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  market: CN
+  st: false
+- id: cn_601688
+  symbol_ak: '601688'
+  name_zh: 华泰证券
+  name_en: Huatai Securities
+  sector: financials
+  sector_zh: 金融
+  industry_zh: 券商
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags: []
+  market: CN
+  st: false
+- id: cn_000725
+  symbol_ak: '000725'
+  name_zh: 京东方A
+  name_en: BOE
+  sector: tech
+  sector_zh: 科技
+  industry_zh: 面板
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_600438
+  symbol_ak: '600438'
+  name_zh: 通威股份
+  name_en: Tongwei
+  sector: new_energy
+  sector_zh: 新能源
+  industry_zh: 光伏
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_002714
+  symbol_ak: '002714'
+  name_zh: 牧原股份
+  name_en: Muyuan
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 养殖
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - cyclical
+  market: CN
+  st: false
+- id: cn_601888
+  symbol_ak: '601888'
+  name_zh: 中国中免
+  name_en: China Tourism Group
+  sector: consumer
+  sector_zh: 消费
+  industry_zh: 免税
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - growth
+  market: CN
+  st: false
+- id: cn_600028
+  symbol_ak: '600028'
+  name_zh: 中国石化
+  name_en: Sinopec
+  sector: energy
+  sector_zh: 能源
+  industry_zh: 石油化工
+  board: main
+  size: large
+  lot_size: 100
+  tier_min: C4
+  tags:
+  - dividend
+  - cyclical
+  market: CN
+  st: false

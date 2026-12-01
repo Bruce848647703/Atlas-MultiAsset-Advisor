@@ -5,6 +5,15 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+### Added
+
+- Phase-1 A-share stock research pool (`equity/research.py`): 49-name curated
+  universe, momentum/low-vol/drawdown/trend/liquidity factors, sector
+  neutralisation, sector/liquidity/tier filters.
+- Dashboard **A-Share Stock Research** panel + CSV/JSON downloads; FastAPI
+  `/api/v1/stocks/research`.
+- Research-only: stocks are not allocated in the portfolio plan yet; C4/C5 only.
+
 ## [v0.1.1] — 2026-12-01
 
 ### Added
