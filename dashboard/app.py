@@ -1771,18 +1771,27 @@ with st.expander(t("stocks.title", lang), expanded=False):
                 st.caption(" · ".join(
                     sorted({e.get("reason", "") for e in _sr["excluded"]})))
         else:
-            _sc1, _sc2, _sc3 = st.columns(3)
+            _sc1, _sc2, _sc3, _sc4 = st.columns(4)
             _sc1.metric(t("stocks.universe", lang), _sr["n_universe"])
             _sc2.metric(t("stocks.eligible", lang), _sr["n_eligible"])
             _sc3.metric(t("stocks.candidates", lang), _sr["n_candidates"])
+            _sc4.metric(t("stocks.fundamentals", lang),
+                        f"{_sr.get('fundamentals_coverage', 0):.0%}"
+                        if _sr.get("fundamentals_available") else "—")
             st.caption(f"{t('stocks.data_source', lang)}: {_sr['data_source']} · "
-                       f"{_sr['as_of']}")
+                       f"{_sr['as_of']}"
+                       + (f" · {t('stocks.fund_asof', lang, asof=_sr.get('fundamentals_as_of', '—'))}"
+                          if _sr.get("fundamentals_available") else ""))
             _factor_labels = {
                 "momentum": t("stocks.factor.momentum", lang),
                 "low_vol": t("stocks.factor.low_vol", lang),
                 "drawdown": t("stocks.factor.drawdown", lang),
                 "trend": t("stocks.factor.trend", lang),
                 "liquidity": t("stocks.factor.liquidity", lang),
+                "value": t("stocks.factor.value", lang),
+                "quality": t("stocks.factor.quality", lang),
+                "growth": t("stocks.factor.growth", lang),
+                "dividend": t("stocks.factor.dividend", lang),
             }
             _srows = []
             for _i, _r in enumerate(_sr["candidates"], 1):
@@ -1802,6 +1811,8 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     t("stocks.mdd", lang): f"{_r['max_drawdown']:.1%}",
                     t("stocks.trend", lang): f"{_r['trend']:+.1%}",
                     t("stocks.adv", lang): _adv,
+                    t("stocks.fundamentals_used", lang):
+                        "✓" if _r.get("fundamentals_used") else "—",
                     t("stocks.factors", lang): ", ".join(
                         _factor_labels.get(x, x) for x in _r["top_factors"]),
                     t("stocks.tags", lang): ", ".join(_r["tags"]),

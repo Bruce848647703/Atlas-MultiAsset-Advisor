@@ -589,6 +589,9 @@ S = {
     "stocks.universe": ("研究池", "Universe"),
     "stocks.eligible": ("通过筛选", "Eligible"),
     "stocks.candidates": ("入选", "Candidates"),
+    "stocks.fundamentals": ("基本面覆盖", "Fundamentals"),
+    "stocks.fundamentals_used": ("基本面", "Fund."),
+    "stocks.fund_asof": ("基本面快照：{asof}", "Fundamental snapshot: {asof}"),
     "stocks.data_source": ("数据源", "Data source"),
     "stocks.rank": ("#", "#"),
     "stocks.name": ("股票", "Stock"),
@@ -607,14 +610,19 @@ S = {
     "stocks.factor.drawdown": ("回撤", "Drawdown"),
     "stocks.factor.trend": ("趋势", "Trend"),
     "stocks.factor.liquidity": ("流动性", "Liquidity"),
+    "stocks.factor.value": ("价值", "Value"),
+    "stocks.factor.quality": ("质量", "Quality"),
+    "stocks.factor.growth": ("成长", "Growth"),
+    "stocks.factor.dividend": ("股息", "Dividend"),
     "stocks.none": ("点击“运行股票筛选”查看研究池。",
                     "Run the stock screen to see the research pool."),
     "stocks.no_candidates": ("当前条件下没有合格股票。",
                              "No eligible stocks under the current filters."),
-    "stocks.note": ("第一阶段仅使用价格/成交量因子；未含基本面/PIT 数据，"
+    "stocks.note": ("价格/成交量因子始终启用；基本面为可选的 point-in-time CSV 覆盖。"
                     "结果不进入组合，不构成投资建议。",
-                    "Phase 1 uses price/volume factors only; fundamentals/PIT data are "
-                    "not included. Results do not enter the plan and are not investment advice."),
+                    "Price/volume factors are always on; fundamentals are an optional "
+                    "point-in-time CSV overlay. Results do not enter the plan and are not "
+                    "investment advice."),
     "stocks.download_csv": ("下载研究池 CSV", "Download research CSV"),
     "stocks.download_json": ("下载研究池 JSON", "Download research JSON"),
     "stocks.sat_title": ("股票卫星提案", "Stock satellite proposal"),

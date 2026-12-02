@@ -5,6 +5,18 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+### Added
+
+- Phase-2b fundamentals overlay: optional point-in-time CSV
+  (`ATLAS_STOCK_FUNDAMENTALS` or `data/stock_fundamentals.csv`) adding
+  value/quality/growth/dividend factors to the A-share research screen;
+  price-only fallback when absent.
+
+### Engineering
+
+- 312 offline tests including fundamentals, stock research/satellite, API,
+  dashboard, brief and release pipeline checks.
+
 ## [v0.1.3] — 2026-12-02
 
 ### Added

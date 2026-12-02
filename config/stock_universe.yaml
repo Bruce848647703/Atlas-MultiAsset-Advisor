@@ -7,11 +7,16 @@ settings:
   sector_limit: 2
   min_adv_default: 50000000
   factor_weights:
-    momentum: 0.35
-    low_vol: 0.25
-    drawdown: 0.2
-    trend: 0.1
-    liquidity: 0.1
+    momentum: 0.25
+    low_vol: 0.20
+    drawdown: 0.15
+    trend: 0.10
+    liquidity: 0.05
+    value: 0.10
+    quality: 0.10
+    growth: 0.10
+    dividend: 0.05
+  fundamentals_path: data/stock_fundamentals.csv
 stocks:
 - id: cn_600519
   symbol_ak: '600519'
