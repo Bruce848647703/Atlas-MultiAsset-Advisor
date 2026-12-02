@@ -5,6 +5,8 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+## [v0.1.3] — 2026-12-02
+
 ### Added
 
 - Phase-2a research proposal: bounded stock satellite (≤15% portfolio, ≤50% of
