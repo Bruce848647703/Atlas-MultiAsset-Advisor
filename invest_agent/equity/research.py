@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import class_priors, stock_settings, stock_universe
+from . import fundamentals as fundamentals_lib
 
 _CACHE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                           "data_cache")
@@ -236,8 +237,10 @@ def screen_stocks(tier: str = "C4", *, provider_name: str = "synthetic",
                   top_n: Optional[int] = None,
                   min_adv: Optional[float] = None,
                   sector_limit: Optional[int] = None,
-                  n_months: int = 72) -> Dict[str, Any]:
-    """Rank the curated A-share universe by price/volume factors."""
+                  n_months: int = 72,
+                  as_of: Optional[date] = None,
+                  fundamentals_path: Optional[str] = None) -> Dict[str, Any]:
+    """Rank the curated A-share universe by price/volume/fundamental factors."""
     settings = stock_settings()
     stocks = load_stocks()
     top_n = int(top_n or settings.get("default_top_n", 15))
@@ -297,7 +300,42 @@ def screen_stocks(tier: str = "C4", *, provider_name: str = "synthetic",
     for name in ("momentum", "low_vol", "drawdown", "trend", "liquidity"):
         z[name] = _sector_neutral(factor_frame[name].astype(float),
                                   factor_frame["sector"])
-    score = sum(float(weights.get(name, 0.0)) * z[name]
+
+    # Optional point-in-time fundamental overlay.
+    fpath = (fundamentals_path
+             or os.environ.get("ATLAS_STOCK_FUNDAMENTALS")
+             or settings.get("fundamentals_path"))
+    snaps = fundamentals_lib.load_snapshots(fpath, as_of=as_of)
+    fund_raw: Dict[str, Dict[str, float]] = {}
+    fund_asof: Dict[str, str] = {}
+    if snaps:
+        for entry in eligible:
+            sid = entry["stock"].id
+            snap = snaps.get(sid)
+            if snap is not None:
+                fvals = fundamentals_lib.factor_values(snap)
+                if fvals:
+                    fund_raw[sid] = fvals
+                    fund_asof[sid] = snap.as_of
+    fund_frame = pd.DataFrame(fund_raw).T if fund_raw else pd.DataFrame()
+    effective_weights = dict(weights)
+    if fund_frame.empty:
+        effective_weights = {k: v for k, v in weights.items()
+                             if k not in ("value", "quality", "growth", "dividend")}
+        total_w = sum(effective_weights.values())
+        if total_w > 0:
+            effective_weights = {k: v / total_w for k, v in effective_weights.items()}
+    else:
+        for name in ("value", "quality", "growth", "dividend"):
+            if name not in fund_frame.columns:
+                continue
+            available = fund_frame[name].dropna()
+            if available.empty:
+                continue
+            zz = _sector_neutral(available.astype(float),
+                                 factor_frame["sector"].reindex(available.index))
+            z[name] = zz.reindex(factor_frame.index).fillna(0.0)
+    score = sum(float(effective_weights.get(name, 0.0)) * z[name]
                 for name in z.columns)
     factor_frame["score"] = score
 
@@ -336,6 +374,12 @@ def screen_stocks(tier: str = "C4", *, provider_name: str = "synthetic",
             "adv20": round(float(entry["adv20"]), 0),
             "history_months": entry["history"],
             "top_factors": top_factors,
+            "fundamentals_used": stock.id in fund_raw,
+            "fundamentals_as_of": fund_asof.get(stock.id, ""),
+            "fundamental_scores": {
+                k: round(float(fund_raw[stock.id][k]), 4)
+                for k in fund_raw.get(stock.id, {})
+            },
             "direct_stock_allowed": tier in _DIRECT_TIERS,
         })
         if len(selected) >= top_n:
@@ -353,12 +397,16 @@ def screen_stocks(tier: str = "C4", *, provider_name: str = "synthetic",
         "top_n": top_n,
         "min_adv": min_adv,
         "sector_limit": sector_limit,
-        "factor_weights": weights,
+        "factor_weights": effective_weights,
+        "fundamentals_available": bool(fund_raw),
+        "fundamentals_coverage": round(len(fund_raw) / len(eligible), 4),
+        "fundamentals_as_of": max(fund_asof.values()) if fund_asof else "",
         "candidates": selected,
         "sector_counts": sector_counts,
         "excluded": excluded[:20],
         "notes": [
-            "Phase 1 uses price/volume factors only; direct stock allocation is not enabled in the plan.",
+            "Price/volume factors are always used; fundamentals are an optional point-in-time CSV overlay.",
+            "Fundamentals are latest snapshot <= screen date, not a survivorship-adjusted backtest.",
             "Research/education only; not investment advice.",
         ],
     }
