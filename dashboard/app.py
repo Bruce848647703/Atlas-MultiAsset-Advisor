@@ -602,7 +602,7 @@ with st.sidebar:
                     "atlas_forge", "atlas_forge_eval", "atlas_forge_pdf",
                     "atlas_custom_factors", "atlas_evolve",
                     "atlas_saved_plans", "atlas_whatif", "atlas_brief",
-                    "atlas_stock_research",
+                    "atlas_stock_research", "atlas_stock_satellite",
                 ):
                     st.session_state.pop(_key, None)
                 from invest_agent.compare import CLASS_ORDER as _cmp_classes
@@ -734,6 +734,7 @@ if run:
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_brief", None)
         st.session_state.pop("atlas_stock_research", None)
+        st.session_state.pop("atlas_stock_satellite", None)
         st.session_state.pop("atlas_final_advice", None)
         st.session_state.pop("atlas_council", None)
         st.session_state.pop("atlas_whatif", None)
@@ -771,6 +772,7 @@ if _plan_stale:
         st.session_state.pop("atlas_glide_path", None)
         st.session_state.pop("atlas_brief", None)
         st.session_state.pop("atlas_stock_research", None)
+        st.session_state.pop("atlas_stock_satellite", None)
         st.session_state["atlas_final_advice_cleared"] = True
 st.subheader(t("res.title", lang, tier=profile.tier,
                tier_label=tier_label(profile.tier_info, lang),
@@ -1757,6 +1759,7 @@ with st.expander(t("stocks.title", lang), expanded=False):
                                 top_n=int(_stock_n),
                                 min_adv=float(_stock_adv),
                                 sector_limit=int(_stock_sector))
+                        st.session_state.pop("atlas_stock_satellite", None)
                     except Exception as _se:  # noqa: BLE001
                         st.warning(t("stocks.error", lang, err=_se))
         _sr = st.session_state.get("atlas_stock_research")
@@ -1819,6 +1822,77 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     file_name="atlas_stock_research.json",
                     mime="application/json", key="dl_stocks_json")
             st.caption(t("stocks.note", lang))
+
+            st.markdown(f"**{t('stocks.sat_title', lang)}**")
+            st.caption(t("stocks.sat_intro", lang))
+            _sa1, _sa2, _sa3, _sa4 = st.columns(4)
+            with _sa1:
+                _sat_budget = st.slider(
+                    t("stocks.sat_budget", lang), 0.0, 15.0,
+                    float(st.session_state.get("stock_sat_budget_persist", 10.0)),
+                    1.0, format="%.0f%%", key="stock_sat_budget")
+                st.session_state["stock_sat_budget_persist"] = _sat_budget
+            with _sa2:
+                _sat_max = st.slider(
+                    t("stocks.sat_max_stock", lang), 1.0, 3.0,
+                    float(st.session_state.get("stock_sat_max_persist", 2.0)),
+                    0.5, format="%.1f%%", key="stock_sat_max")
+                st.session_state["stock_sat_max_persist"] = _sat_max
+            with _sa3:
+                _sat_sector = st.slider(
+                    t("stocks.sat_sector", lang), 20.0, 60.0,
+                    float(st.session_state.get("stock_sat_sector_persist", 40.0)),
+                    5.0, format="%.0f%%", key="stock_sat_sector")
+                st.session_state["stock_sat_sector_persist"] = _sat_sector
+            with _sa4:
+                if st.button(t("stocks.sat_run", lang), key="stock_sat_run"):
+                    with st.spinner(t("stocks.sat_spinner", lang)):
+                        try:
+                            from invest_agent.equity import satellite as stock_sat  # noqa: E402
+                            st.session_state["atlas_stock_satellite"] = stock_sat.propose(
+                                plan, _sr, budget=float(_sat_budget) / 100.0,
+                                max_stock=float(_sat_max) / 100.0,
+                                max_sector_share=float(_sat_sector) / 100.0)
+                        except Exception as _ste:  # noqa: BLE001
+                            st.warning(t("stocks.sat_error", lang, err=_ste))
+            _sat = st.session_state.get("atlas_stock_satellite")
+            if _sat and _sat.get("available"):
+                _sat_names = {a.id: asset_name(a, lang) for a in plan.assets}
+                _sm1, _sm2, _sm3, _sm4 = st.columns(4)
+                _sm1.metric(t("stocks.sat_total", lang),
+                            f"{_sat['satellite_total']:.1%}")
+                _sm2.metric(t("stocks.sat_names", lang), len(_sat["selected"]))
+                _sm3.metric(t("stocks.sat_effective", lang),
+                            f"{_sat['effective_budget']:.1%}")
+                _sm4.metric(t("stocks.sat_source", lang), _sat["data_source"])
+                st.markdown(f"**{t('stocks.sat_selected', lang)}**")
+                st.dataframe([{
+                    t("stocks.name", lang): (_r["name_en"] if lang == "en"
+                                             else _r["name_zh"]),
+                    t("stocks.symbol", lang): _r["symbol"],
+                    t("stocks.sector", lang): (
+                        _r["sector"].replace("_", " ").title() if lang == "en"
+                        else _r["sector_zh"]),
+                    t("stocks.score", lang): f"{_r.get('score', 0):+.2f}",
+                    t("stocks.sat_total", lang): f"{_r['weight']:.2%}",
+                } for _r in _sat["selected"]], hide_index=True,
+                    use_container_width=True)
+                st.markdown(f"**{t('stocks.sat_core', lang)}**")
+                st.dataframe([{
+                    t("stocks.name", lang): _sat_names.get(_r["asset_id"], _r["asset_id"]),
+                    t("stocks.sat_before", lang): f"{_r['before']:.2%}",
+                    t("stocks.sat_after", lang): f"{_r['after']:.2%}",
+                } for _r in _sat["core_reduction"]], hide_index=True,
+                    use_container_width=True)
+                st.download_button(
+                    t("stocks.sat_download", lang),
+                    json.dumps(_sat, ensure_ascii=False, indent=2),
+                    file_name="atlas_stock_satellite.json",
+                    mime="application/json", key="dl_stock_satellite")
+                st.caption(t("stocks.sat_note", lang))
+            elif _sat:
+                st.warning(t("stocks.sat_unavailable", lang,
+                             reason=_sat.get("reason", "—")))
 
 with st.expander(t("factor.kb", lang)):
     _cat = default_catalog()

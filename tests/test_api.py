@@ -79,6 +79,18 @@ def test_stock_research_endpoint(client):
     assert 5 <= data["n_candidates"] <= 8
 
 
+def test_stock_satellite_endpoint(client):
+    r = client.post("/api/v1/stocks/satellite", json={
+        "capital": 600000, "top_n": 12, "min_adv": 0,
+        "sector_limit": 3, "budget": 0.10, "max_stock": 0.02,
+    })
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["satellite"]["available"] is True
+    assert data["satellite"]["satellite_total"] <= 0.10 + 1e-6
+    assert len(data["satellite"]["selected"]) >= 5
+
+
 def test_brief_endpoint(client):
     r = client.post("/api/v1/brief", json={
         "capital": 300_000, "target_value": 800_000, "years": 3,
