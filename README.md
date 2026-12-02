@@ -464,6 +464,8 @@ plan**.
   from the research result (≤15% of portfolio, ≤50% of the equity sleeve,
   single-stock and per-sector caps). It is displayed as a proposal and does
   **not** change the live plan, backtest or report.
+- Static historical estimate for ETF core / stock satellite / combined,
+  explicitly labelled non-walk-forward.
 - Dashboard satellite controls (budget/max stock/per-sector), selected-stock
   and ETF-core-adjustment tables, JSON download; FastAPI
   `/api/v1/stocks/satellite`.

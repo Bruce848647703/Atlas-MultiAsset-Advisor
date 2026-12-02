@@ -13,6 +13,8 @@ This project follows semantic versioning once a release is tagged.
   (`ATLAS_STOCK_FUNDAMENTALS` or `data/stock_fundamentals.csv`) adding
   value/quality/growth/dividend factors to the A-share research screen;
   price-only fallback when absent.
+- Static historical estimate for the research stock satellite (core /
+  satellite / combined), explicitly non-walk-forward.
 
 ### Engineering
 

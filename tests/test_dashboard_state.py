@@ -293,6 +293,7 @@ def test_stock_satellite_proposal_panel(dashboard):
     assert sat["available"] is True
     assert sat["satellite_total"] <= 0.15 + 1e-6
     assert len(sat["selected"]) >= 5
+    assert sat["estimate"] and sat["estimate"]["n_obs"] >= 24
     assert any(m.label == "Satellite weight" for m in at.metric)
 
     _button(at, "Generate plan").click().run()

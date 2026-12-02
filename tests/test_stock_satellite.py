@@ -23,6 +23,9 @@ def test_satellite_proposal_bounded(plan):
     assert abs(sum(out["combined_weights"].values()) - 1.0) < 1e-5
     assert abs(out["equity_cn_before"] - out["equity_cn_after"]) < 1e-6
     assert out["core_reduction"]
+    assert out["estimate"] is not None
+    assert out["estimate"]["n_obs"] >= 24
+    assert "combined" in out["estimate"] and "core" in out["estimate"]
 
 
 def test_satellite_requires_c4_and_research(plan):
