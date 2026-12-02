@@ -14,13 +14,74 @@ Constraints:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
+import pandas as pd
+
+from ..data.base import get_provider
+from ..portfolio.metrics import performance_metrics
+from . import research as stock_research
+
+
+
+def _estimate(plan, selected: List[Dict[str, Any]],
+              combined: Dict[str, float], stock_weights: Dict[str, float], *,
+              stock_provider: str,
+              asset_provider: str, n_months: int = 60) -> Optional[Dict[str, Any]]:
+    """Static historical estimate for core, satellite and combined weights."""
+    stocks = {s.id: s for s in stock_research.load_stocks()}
+    stock_ids = [r["id"] for r in selected if r["id"] in stocks]
+    stock_objs = [stocks[i] for i in stock_ids]
+    if not stock_objs:
+        return None
+    try:
+        sret, _, _ = stock_research.stock_panel(
+            stock_objs, stock_provider, n_months=n_months)
+        sret = sret[stock_ids]
+        asset_ids = [a.id for a in plan.assets
+                     if float(plan.weights.get(a.id, 0.0)) > 0]
+        aret = get_provider(asset_provider).get_monthly_returns(
+            asset_ids, n_months)[asset_ids]
+        common = aret.index.intersection(sret.index)
+        if len(common) < 24:
+            return None
+        aret, sret = aret.loc[common], sret.loc[common]
+    except Exception:  # noqa: BLE001 - estimate is optional
+        return None
+
+    def blend(weights: Dict[str, float], frame: pd.DataFrame) -> pd.Series:
+        series = pd.Series(0.0, index=common)
+        for aid, w in weights.items():
+            if aid in frame.columns:
+                series = series + frame[aid].astype(float) * float(w)
+        return series
+
+    core = blend({k: v for k, v in plan.weights.items()}, aret)
+    sat_weights = [float(stock_weights[r["id"]]) for r in selected]
+    sat = sret.mul(sat_weights, axis=1).sum(axis=1)
+    sat_norm = sat / max(sum(sat_weights), 1e-12)
+    combined_series = blend(combined, aret.join(sret, how="inner"))
+    core_m = performance_metrics(core.values)
+    sat_m = performance_metrics(sat_norm.values)
+    comb_m = performance_metrics(combined_series.values)
+    return {
+        "n_obs": int(len(common)),
+        "static": True,
+        "core": {k: round(float(v), 6) for k, v in core_m.items()},
+        "satellite": {k: round(float(v), 6) for k, v in sat_m.items()},
+        "combined": {k: round(float(v), 6) for k, v in comb_m.items()},
+        "delta": {k: round(float(comb_m[k] - core_m[k]), 6)
+                  for k in ("ann_return", "ann_vol", "sharpe",
+                            "max_drawdown")},
+    }
 
 
 def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,
             max_stock: float = 0.02, max_sector_share: float = 0.40,
-            min_names: int = 5, max_names: int = 15) -> Dict[str, Any]:
+            min_names: int = 5, max_names: int = 15,
+            stock_provider: Optional[str] = None,
+            asset_provider: Optional[str] = None,
+            n_months: int = 60) -> Dict[str, Any]:
     """Build a bounded stock satellite proposal from a research result."""
     if plan.profile.tier not in ("C4", "C5"):
         return {"available": False,
@@ -98,6 +159,12 @@ def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,
     if total > 0:
         combined = {k: v / total for k, v in combined.items()}
 
+    estimate = _estimate(
+        plan, selected, combined, stock_weights,
+        stock_provider=stock_provider or research.get(
+            "effective_provider", research.get("provider", "synthetic")),
+        asset_provider=asset_provider or plan.provider_name,
+        n_months=n_months)
     return {
         "available": True,
         "tier": plan.profile.tier,
@@ -118,11 +185,13 @@ def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,
         "satellite_weight": round(satellite_total, 6),
         "core_reduction": reductions,
         "combined_weights": {k: round(v, 6) for k, v in combined.items()},
+        "estimate": estimate,
         "equity_cn_before": round(equity_total, 6),
         "equity_cn_after": round(equity_total, 6),
         "notes": [
             "Research proposal only; it does not change the live plan, report or backtest.",
             "Stock weights are equal-weighted within the satellite and capped per name.",
-            "Phase 2a does not yet include fundamental/PIT data; review before any action.",
+            "Historical estimate is static, not a walk-forward stock backtest.",
+            "Review before any action.",
         ],
     }

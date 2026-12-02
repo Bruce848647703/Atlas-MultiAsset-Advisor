@@ -1876,6 +1876,23 @@ with st.expander(t("stocks.title", lang), expanded=False):
                 _sm3.metric(t("stocks.sat_effective", lang),
                             f"{_sat['effective_budget']:.1%}")
                 _sm4.metric(t("stocks.sat_source", lang), _sat["data_source"])
+                _est = _sat.get("estimate")
+                if _est:
+                    st.markdown(f"**{t('stocks.sat_estimate', lang)}**")
+                    _est_labels = {
+                        "core": t("stocks.sat_core_row", lang),
+                        "satellite": t("stocks.sat_sat_row", lang),
+                        "combined": t("stocks.sat_combined_row", lang),
+                    }
+                    st.dataframe([{
+                        t("stocks.sat_scenario", lang): _est_labels[k],
+                        t("stocks.sat_return", lang): f"{_est[k]['ann_return']:.1%}",
+                        t("stocks.sat_vol", lang): f"{_est[k]['ann_vol']:.1%}",
+                        t("stocks.sat_sharpe", lang): f"{_est[k]['sharpe']:.2f}",
+                        t("stocks.sat_mdd", lang): f"{_est[k]['max_drawdown']:.1%}",
+                    } for k in ("core", "satellite", "combined")],
+                        hide_index=True, use_container_width=True)
+                    st.caption(t("stocks.sat_months", lang, n=_est["n_obs"]))
                 st.markdown(f"**{t('stocks.sat_selected', lang)}**")
                 st.dataframe([{
                     t("stocks.name", lang): (_r["name_en"] if lang == "en"
