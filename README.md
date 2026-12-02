@@ -5,6 +5,7 @@
 [![Container](https://img.shields.io/badge/container-ghcr.io-blue?logo=github)](https://github.com/users/Bruce848647703/packages/container/package/atlas-multiasset-advisor)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
+[![Try it live](https://repospin.dev/badge.svg)](https://repospin.dev/r/bruce848647703/atlas-multiasset-advisor)
 
 > A DeepSeek tool-calling agent for personal investing across **equities/funds,
 > bonds, gold, crypto, and futures**. It profiles investor suitability (C1–C5)
