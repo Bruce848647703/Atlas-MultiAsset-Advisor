@@ -28,6 +28,7 @@ from invest_agent.brief import build_brief, render_markdown
 from invest_agent.compare import class_weights as plan_class_weights
 from invest_agent.data.universe import build_universe
 from invest_agent.equity import research as stock_research
+from invest_agent.equity import satellite as stock_satellite
 from invest_agent.portfolio import glide_path, holdings, monte_carlo
 from invest_agent.risk_profiler import QUESTIONS
 from invest_agent.strategy import STRATEGY_MENU
@@ -96,6 +97,15 @@ class StockResearchRequest(BaseModel):
     top_n: int = Field(15, ge=5, le=30)
     min_adv: float = Field(50_000_000, ge=0.0)
     sector_limit: int = Field(2, ge=1, le=5)
+
+
+class StockSatelliteRequest(PlanRequest):
+    top_n: int = Field(15, ge=5, le=30)
+    min_adv: float = Field(0.0, ge=0.0)
+    sector_limit: int = Field(2, ge=1, le=5)
+    budget: float = Field(0.10, gt=0.0, le=0.15)
+    max_stock: float = Field(0.02, gt=0.0, le=0.05)
+    max_sector_share: float = Field(0.40, ge=0.1, le=1.0)
 
 
 def _api_token() -> str:
@@ -266,6 +276,23 @@ def stock_research_endpoint(req: StockResearchRequest) -> Dict[str, Any]:
     return stock_research.screen_stocks(
         req.tier, provider_name=req.provider, top_n=req.top_n,
         min_adv=req.min_adv, sector_limit=req.sector_limit)
+
+
+@app.post("/api/v1/stocks/satellite", dependencies=[Depends(require_token)])
+def stock_satellite_endpoint(req: StockSatelliteRequest) -> Dict[str, Any]:
+    res = _build(req)
+    screen = stock_research.screen_stocks(
+        res["profile"].tier, provider_name=req.provider,
+        top_n=req.top_n, min_adv=req.min_adv,
+        sector_limit=req.sector_limit)
+    return {
+        "plan": _plan_payload(res),
+        "research": screen,
+        "satellite": stock_satellite.propose(
+            res["plan"], screen, budget=req.budget,
+            max_stock=req.max_stock,
+            max_sector_share=req.max_sector_share),
+    }
 
 
 @app.post("/api/v1/brief", dependencies=[Depends(require_token)])

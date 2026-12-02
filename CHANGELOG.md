@@ -5,6 +5,16 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+### Added
+
+- Phase-2a research proposal: bounded stock satellite (≤15% portfolio, ≤50% of
+  equity sleeve, single-stock/per-sector caps), dashboard tables + JSON export,
+  and `/api/v1/stocks/satellite`. Still proposal-only; live plan/report unchanged.
+
+### Engineering
+
+- 308 offline tests including stock research/satellite, API, dashboard, brief and release pipeline checks.
+
 ## [v0.1.2] — 2026-12-02
 
 ### Added

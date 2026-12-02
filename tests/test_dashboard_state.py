@@ -282,6 +282,23 @@ def test_stock_research_panel(dashboard):
     assert "atlas_stock_research" not in at.session_state
 
 
+def test_stock_satellite_proposal_panel(dashboard):
+    at = dashboard
+    _button(at, "Generate plan").click().run()
+    next(b for b in at.button if b.key == "stock_run").click().run()
+    assert not at.exception
+    next(b for b in at.button if b.key == "stock_sat_run").click().run()
+    assert not at.exception
+    sat = at.session_state["atlas_stock_satellite"]
+    assert sat["available"] is True
+    assert sat["satellite_total"] <= 0.15 + 1e-6
+    assert len(sat["selected"]) >= 5
+    assert any(m.label == "Satellite weight" for m in at.metric)
+
+    _button(at, "Generate plan").click().run()
+    assert "atlas_stock_satellite" not in at.session_state
+
+
 def test_daily_brief_panel(dashboard):
     at = dashboard
     _button(at, "Generate plan").click().run()

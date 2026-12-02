@@ -453,6 +453,13 @@ plan**.
   `/api/v1/stocks/research`.
 - Explicitly excludes fundamentals/PIT survivorship adjustments in phase 1;
   those are the next step before any stock allocation.
+- **Phase 2a research proposal**: a bounded stock satellite can be constructed
+  from the research result (≤15% of portfolio, ≤50% of the equity sleeve,
+  single-stock and per-sector caps). It is displayed as a proposal and does
+  **not** change the live plan, backtest or report.
+- Dashboard satellite controls (budget/max stock/per-sector), selected-stock
+  and ETF-core-adjustment tables, JSON download; FastAPI
+  `/api/v1/stocks/satellite`.
 
 ### Goal Planning & Glide Path ★ (`portfolio/glide_path.py`)
 
@@ -558,7 +565,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (303)
+make test        # unit + integration tests (308)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -591,6 +598,7 @@ Endpoints (interactive docs at `/docs`):
 | POST | `/api/v1/monte-carlo` | wealth paths + scenarios |
 | POST | `/api/v1/glide-path` | de-risking schedule + goal projection |
 | POST | `/api/v1/stocks/research` | A-share stock research pool / factor screen |
+| POST | `/api/v1/stocks/satellite` | bounded research-only stock satellite proposal |
 | POST | `/api/v1/brief` | daily brief / drift alerts |
 
 ```bash
@@ -709,7 +717,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 303 tests (offline, synthetic provider)
+tests/            # 308 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
