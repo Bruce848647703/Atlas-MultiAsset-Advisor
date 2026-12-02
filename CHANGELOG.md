@@ -5,6 +5,8 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+## [v0.1.4] — 2026-12-02
+
 ### Added
 
 - Phase-2b fundamentals overlay: optional point-in-time CSV
