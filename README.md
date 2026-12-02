@@ -802,11 +802,11 @@ docker compose up -d --build
 Tagged releases publish a multi-arch image to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.3
+docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.4
 
 docker run --rm -p 127.0.0.1:8501:8501 \
   -e ATLAS_ACCESS_TOKEN='choose-a-long-random-secret' \
-  ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.3
+  ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.4
 
 # or track the latest release
 docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:latest
@@ -814,7 +814,7 @@ docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:latest
 
 - Releases: <https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/releases>
 - Release notes / version history: [`CHANGELOG.md`](CHANGELOG.md)
-- Tags are the release trigger: `git tag v0.1.3 && git push origin v0.1.3`
+- Tags are the release trigger: `git tag v0.1.4 && git push origin v0.1.4`
   runs tests, builds `linux/amd64 + linux/arm64`, pushes the image and creates
   the GitHub Release with generated notes.
 - The first GHCR package may need its visibility changed to **Public** in
