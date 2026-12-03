@@ -89,6 +89,7 @@ def test_stock_satellite_endpoint(client):
     assert data["satellite"]["available"] is True
     assert data["satellite"]["satellite_total"] <= 0.10 + 1e-6
     assert len(data["satellite"]["selected"]) >= 5
+    assert data["satellite"]["estimate"]["n_obs"] >= 24
 
 
 def test_brief_endpoint(client):

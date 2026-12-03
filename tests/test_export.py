@@ -30,6 +30,12 @@ def test_snapshot_is_json_serialisable_and_reproducible(plan):
     assert loaded["modules"]["glide_path"]["available"] is True
 
 
+def test_snapshot_can_include_stock_satellite(plan):
+    fake = {"available": True, "satellite_total": 0.1, "selected": []}
+    snap = export.snapshot(plan, stock_satellite=fake, lang="en")
+    assert snap["modules"]["stock_satellite"]["satellite_total"] == 0.1
+
+
 def test_html_report_embeds_markdown_and_metadata(plan):
     gp = glide_path.build(plan, years=3, monthly_contrib=1_000)
     md = build_report(plan, {}, lang="en", glide_path=gp)

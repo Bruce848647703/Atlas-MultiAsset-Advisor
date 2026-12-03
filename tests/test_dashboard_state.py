@@ -295,6 +295,7 @@ def test_stock_satellite_proposal_panel(dashboard):
     assert len(sat["selected"]) >= 5
     assert sat["estimate"] and sat["estimate"]["n_obs"] >= 24
     assert any(m.label == "Satellite weight" for m in at.metric)
+    assert "Research Stock Satellite Proposal" in _report_text(at)
 
     _button(at, "Generate plan").click().run()
     assert "atlas_stock_satellite" not in at.session_state

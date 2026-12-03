@@ -2,6 +2,7 @@ import pytest
 
 from invest_agent.agent import InvestAgent
 from invest_agent.equity import research, satellite
+from invest_agent.report import build_report
 
 
 @pytest.fixture(scope="module")
@@ -26,6 +27,14 @@ def test_satellite_proposal_bounded(plan):
     assert out["estimate"] is not None
     assert out["estimate"]["n_obs"] >= 24
     assert "combined" in out["estimate"] and "core" in out["estimate"]
+
+    zh = build_report(plan, {}, lang="zh", stock_satellite=out)
+    en = build_report(plan, {}, lang="en", stock_satellite=out)
+    assert "股票卫星研究提案" in zh
+    assert "Research Stock Satellite Proposal" in en
+    assert "Static historical estimate" in en
+    import re
+    assert not re.search(r"[\u4e00-\u9fff]", en)
 
 
 def test_satellite_requires_c4_and_research(plan):

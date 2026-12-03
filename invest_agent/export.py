@@ -93,6 +93,7 @@ def snapshot(plan, *, profile=None, final_advice: Optional[Dict] = None,
              monte_carlo: Optional[Dict] = None,
              attribution: Optional[Dict] = None,
              glide_path: Optional[Dict] = None,
+             stock_satellite: Optional[Dict] = None,
              lang: str = "zh", provider: Optional[str] = None) -> Dict[str, Any]:
     """Build a JSON-serialisable recommendation snapshot."""
     profile = profile or plan.profile
@@ -104,6 +105,7 @@ def snapshot(plan, *, profile=None, final_advice: Optional[Dict] = None,
         "monte_carlo": monte_carlo,
         "attribution": attribution,
         "glide_path": glide_path,
+        "stock_satellite": stock_satellite,
     }
     modules = {k: _jsonable(v) for k, v in modules.items() if v}
     return {
