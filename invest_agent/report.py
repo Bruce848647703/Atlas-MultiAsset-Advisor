@@ -382,6 +382,72 @@ def _render_glide_path_en(g: Dict) -> str:
     return "\n".join(L)
 
 
+def _render_stock_satellite_zh(sat: Dict) -> str:
+    if not sat.get("available"):
+        return ""
+    L = ["### 股票卫星研究提案（未应用）\n",
+         f"- 预算：请求 {sat.get('requested_budget', 0):.0%} · "
+         f"实际 {sat.get('satellite_total', 0):.1%} · 数据源 {sat.get('data_source', '—')}",
+         f"- 入选 {len(sat.get('selected') or [])} 只股票；"
+         f"单票上限 {sat.get('max_stock', 0):.1%}；"
+         f"行业上限（卫星内）{sat.get('max_sector_share', 0):.0%}\n",
+         "| 股票 | 代码 | 行业 | 卫星权重 |",
+         "|---|---|---|---|"]
+    for r in sat.get("selected") or []:
+        L.append(f"| {r.get('name_zh', '')} | {r.get('symbol', '')} "
+                 f"| {r.get('sector_zh', r.get('sector', ''))} "
+                 f"| {r.get('weight', 0):.2%} |")
+    est = sat.get("estimate") or {}
+    if est:
+        L += ["", "**静态历史估算（非走查）**", "",
+              "| 组合 | 年化收益 | 年化波动 | 夏普 | 最大回撤 |",
+              "|---|---|---|---|---|"]
+        labels = {"core": "ETF 核心", "satellite": "股票卫星", "combined": "合并组合"}
+        for key, label in labels.items():
+            m = est.get(key) or {}
+            L.append(f"| {label} | {m.get('ann_return', 0):.1%} "
+                     f"| {m.get('ann_vol', 0):.1%} | {m.get('sharpe', 0):.2f} "
+                     f"| {m.get('max_drawdown', 0):.1%} |")
+        L.append(f"\n_{est.get('n_obs', 0)} 个月静态历史；不是走查回测。_\n")
+    L.append("_研究提案，未应用到当前方案、回测或报告；不构成投资建议。_\n")
+    return "\n".join(L)
+
+
+def _render_stock_satellite_en(sat: Dict) -> str:
+    if not sat.get("available"):
+        return ""
+    L = ["### Research Stock Satellite Proposal (Not Applied)\n",
+         f"- Budget: requested {sat.get('requested_budget', 0):.0%} · "
+         f"actual {sat.get('satellite_total', 0):.1%} · "
+         f"data {sat.get('data_source', '—')}",
+         f"- {len(sat.get('selected') or [])} names; "
+         f"single-stock cap {sat.get('max_stock', 0):.1%}; "
+         f"sector cap within satellite {sat.get('max_sector_share', 0):.0%}\n",
+         "| Stock | Symbol | Sector | Satellite weight |",
+         "|---|---|---|---|"]
+    for r in sat.get("selected") or []:
+        L.append(f"| {r.get('name_en', '')} | {r.get('symbol', '')} "
+                 f"| {r.get('sector', '').replace('_', ' ').title()} "
+                 f"| {r.get('weight', 0):.2%} |")
+    est = sat.get("estimate") or {}
+    if est:
+        L += ["", "**Static historical estimate (not walk-forward)**", "",
+              "| Portfolio | Ann. return | Ann. vol | Sharpe | Max DD |",
+              "|---|---|---|---|---|"]
+        labels = {"core": "ETF core", "satellite": "Stock satellite",
+                  "combined": "Combined"}
+        for key, label in labels.items():
+            m = est.get(key) or {}
+            L.append(f"| {label} | {m.get('ann_return', 0):.1%} "
+                     f"| {m.get('ann_vol', 0):.1%} | {m.get('sharpe', 0):.2f} "
+                     f"| {m.get('max_drawdown', 0):.1%} |")
+        L.append(f"\n_{est.get('n_obs', 0)} months, static; not a walk-forward "
+                 f"stock backtest._\n")
+    L.append("_Research proposal only; not applied to the live plan, backtest or "
+             "report. Not investment advice._\n")
+    return "\n".join(L)
+
+
 def _metrics_table_en(plan: Plan) -> str:
     m, b = plan.backtest, {} if not plan.bench_backtest else plan.bench_backtest
     rows = [
@@ -411,7 +477,8 @@ def _build_report_en(plan: Plan, chart_paths: Optional[Dict[str, str]],
                      holdings: Optional[Dict] = None,
                      monte_carlo: Optional[Dict] = None,
                      attribution: Optional[Dict] = None,
-                     glide_path: Optional[Dict] = None) -> str:
+                     glide_path: Optional[Dict] = None,
+                     stock_satellite: Optional[Dict] = None) -> str:
     """English report from the same deterministic plan data (no Chinese prose)."""
     from .data.universe import build_universe as _bu
     from .global_base import GLOBAL_BASES
@@ -561,6 +628,8 @@ def _build_report_en(plan: Plan, chart_paths: Optional[Dict[str, str]],
         L.append(_render_attribution_en(attribution))
     if glide_path:
         L.append(_render_glide_path_en(glide_path))
+    if stock_satellite:
+        L.append(_render_stock_satellite_en(stock_satellite))
 
     L.append("## 3. Goal Projection\n")
     last = plan.projection[-1] if plan.projection else None
@@ -594,11 +663,13 @@ def build_report(plan: Plan, chart_paths: Optional[Dict[str, str]] = None,
                  holdings: Optional[Dict] = None,
                  monte_carlo: Optional[Dict] = None,
                  attribution: Optional[Dict] = None,
-                 glide_path: Optional[Dict] = None) -> str:
+                 glide_path: Optional[Dict] = None,
+                 stock_satellite: Optional[Dict] = None) -> str:
     if lang == "en":
         return _build_report_en(plan, chart_paths, final_advice, analyst_council,
                                 holdings=holdings, monte_carlo=monte_carlo,
-                                attribution=attribution, glide_path=glide_path)
+                                attribution=attribution, glide_path=glide_path,
+                                stock_satellite=stock_satellite)
     cfg = get_config()
     disclaimer = cfg["agent"]["disclaimer"].strip()
     name_of = {a.id: a.name_en for a in plan.assets}
@@ -695,6 +766,8 @@ def build_report(plan: Plan, chart_paths: Optional[Dict[str, str]] = None,
         L.append(_render_attribution_zh(attribution))
     if glide_path:
         L.append(_render_glide_path_zh(glide_path))
+    if stock_satellite:
+        L.append(_render_stock_satellite_zh(stock_satellite))
 
     L.append("## 3. 目标投射 Goal Projection\n")
     last = plan.projection[-1] if plan.projection else None

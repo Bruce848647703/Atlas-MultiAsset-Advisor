@@ -2406,7 +2406,8 @@ with st.expander(t("report.title", lang)):
                    holdings=st.session_state.get("atlas_holdings"),
                    monte_carlo=st.session_state.get("atlas_mc"),
                    attribution=st.session_state.get("atlas_attribution"),
-                   glide_path=st.session_state.get("atlas_glide_path"))
+                   glide_path=st.session_state.get("atlas_glide_path"),
+                   stock_satellite=st.session_state.get("atlas_stock_satellite"))
     _report_text = _re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _embed, _rep_src)
     _report_out = to_hant(_report_text) if lang == "zh-Hant" else _report_text
 
@@ -2421,6 +2422,7 @@ with st.expander(t("report.title", lang)):
         monte_carlo=st.session_state.get("atlas_mc"),
         attribution=st.session_state.get("atlas_attribution"),
         glide_path=st.session_state.get("atlas_glide_path"),
+        stock_satellite=st.session_state.get("atlas_stock_satellite"),
         lang=lang, provider=provider)
     _export_title = t("export.title", lang, tier=profile.tier,
                       strategy=strategy_name(plan.strategy, lang))

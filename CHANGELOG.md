@@ -5,6 +5,18 @@ This project follows semantic versioning once a release is tagged.
 
 ## [Unreleased]
 
+### Added
+
+- Static historical estimate for the research stock satellite (core /
+  satellite / combined), explicitly non-walk-forward.
+- Stock satellite proposal included in Markdown/HTML report and JSON snapshot
+  exports (clearly marked not applied).
+
+### Engineering
+
+- 313 offline tests including fundamentals, stock research/satellite, API,
+  dashboard, brief and release pipeline checks.
+
 ## [v0.1.4] — 2026-12-02
 
 ### Added
@@ -13,8 +25,6 @@ This project follows semantic versioning once a release is tagged.
   (`ATLAS_STOCK_FUNDAMENTALS` or `data/stock_fundamentals.csv`) adding
   value/quality/growth/dividend factors to the A-share research screen;
   price-only fallback when absent.
-- Static historical estimate for the research stock satellite (core /
-  satellite / combined), explicitly non-walk-forward.
 
 ### Engineering
 
