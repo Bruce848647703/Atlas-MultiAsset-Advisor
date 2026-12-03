@@ -3,6 +3,13 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [Unreleased]
+
+### Added
+
+- Approximate return/risk contribution for the research stock satellite,
+  split into ETF core vs stock satellite in the dashboard and reports.
+
 ## [v0.1.5] — 2026-12-03
 
 ### Added

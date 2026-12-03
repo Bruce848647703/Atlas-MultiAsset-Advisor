@@ -295,6 +295,7 @@ def test_stock_satellite_proposal_panel(dashboard):
     assert len(sat["selected"]) >= 5
     assert sat["estimate"] and sat["estimate"]["n_obs"] >= 24
     assert any(m.label == "Satellite weight" for m in at.metric)
+    assert any("Return / risk contribution" in m.value for m in at.markdown)
     assert "Research Stock Satellite Proposal" in _report_text(at)
 
     next(b for b in at.button if b.key == "stock_sat_save_variant").click().run()

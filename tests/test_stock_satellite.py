@@ -27,12 +27,20 @@ def test_satellite_proposal_bounded(plan):
     assert out["estimate"] is not None
     assert out["estimate"]["n_obs"] >= 24
     assert "combined" in out["estimate"] and "core" in out["estimate"]
+    att = out["estimate"]["attribution"]
+    assert att["method"] == "arithmetic_monthly_covariance"
+    assert abs(att["risk"]["core"] + att["risk"]["satellite"] - 1.0) < 1e-4
+    assert abs(att["satellite_share_risk"] - att["risk"]["satellite"]) < 1e-6
+    assert out["estimate"]["attribution"]["return"]["core"] > 0
+    assert out["estimate"]["attribution"]["return"]["satellite"] > 0
 
     zh = build_report(plan, {}, lang="zh", stock_satellite=out)
     en = build_report(plan, {}, lang="en", stock_satellite=out)
     assert "股票卫星研究提案" in zh
     assert "Research Stock Satellite Proposal" in en
     assert "Static historical estimate" in en
+    assert "Return / risk contribution" in en
+    assert "收益 / 风险贡献" in zh
     import re
     assert not re.search(r"[\u4e00-\u9fff]", en)
 

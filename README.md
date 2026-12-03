@@ -465,7 +465,8 @@ plan**.
   single-stock and per-sector caps). It is displayed as a proposal and does
   **not** change the live plan, backtest or report.
 - Static historical estimate for ETF core / stock satellite / combined,
-  explicitly labelled non-walk-forward.
+  explicitly labelled non-walk-forward, with approximate core-vs-satellite
+  return/risk contribution.
 - Dashboard satellite controls (budget/max stock/per-sector), selected-stock
   and ETF-core-adjustment tables, JSON download, and save-as-comparison-variant
   (never mutates the live plan); FastAPI `/api/v1/stocks/satellite`.

@@ -61,10 +61,37 @@ def _estimate(plan, selected: List[Dict[str, Any]],
     sat_weights = [float(stock_weights[r["id"]]) for r in selected]
     sat = sret.mul(sat_weights, axis=1).sum(axis=1)
     sat_norm = sat / max(sum(sat_weights), 1e-12)
-    combined_series = blend(combined, aret.join(sret, how="inner"))
+    frame = aret.join(sret, how="inner")
+    combined_series = blend(combined, frame)
     core_m = performance_metrics(core.values)
     sat_m = performance_metrics(sat_norm.values)
     comb_m = performance_metrics(combined_series.values)
+
+    # Approximate arithmetic return / covariance risk attribution.
+    weights = {k: float(v) for k, v in combined.items() if k in frame.columns}
+    mean_ret = frame.mean()
+    ann_contrib = {k: weights[k] * float(mean_ret[k]) * 12.0 for k in weights}
+    core_ret = sum(v for k, v in ann_contrib.items() if k in aret.columns)
+    sat_ret = sum(v for k, v in ann_contrib.items() if k in sret.columns)
+    port_var = float(combined_series.var(ddof=1))
+    risk_contrib = {k: 0.0 for k in weights}
+    if port_var > 1e-18:
+        for key in weights:
+            cov = float(frame[key].cov(combined_series))
+            risk_contrib[key] = weights[key] * cov / port_var
+    core_risk = sum(v for k, v in risk_contrib.items() if k in aret.columns)
+    sat_risk = sum(v for k, v in risk_contrib.items() if k in sret.columns)
+    total_ret = core_ret + sat_ret
+    attribution = {
+        "method": "arithmetic_monthly_covariance",
+        "return": {"core": round(core_ret, 6),
+                   "satellite": round(sat_ret, 6)},
+        "risk": {"core": round(core_risk, 6),
+                 "satellite": round(sat_risk, 6)},
+        "satellite_share_return": (round(sat_ret / total_ret, 6)
+                                   if abs(total_ret) > 1e-12 else None),
+        "satellite_share_risk": round(sat_risk, 6),
+    }
     return {
         "n_obs": int(len(common)),
         "static": True,
@@ -74,6 +101,7 @@ def _estimate(plan, selected: List[Dict[str, Any]],
         "delta": {k: round(float(comb_m[k] - core_m[k]), 6)
                   for k in ("ann_return", "ann_vol", "sharpe",
                             "max_drawdown")},
+        "attribution": attribution,
     }
 
 
