@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+from ..compare import plan_summary
 from ..data.base import get_provider
 from ..portfolio.metrics import performance_metrics
 from . import research as stock_research
@@ -74,6 +75,40 @@ def _estimate(plan, selected: List[Dict[str, Any]],
                   for k in ("ann_return", "ann_vol", "sharpe",
                             "max_drawdown")},
     }
+
+
+def to_variant(plan, proposal: Dict[str, Any], *,
+               label: str = "Stock satellite variant") -> Optional[Dict[str, Any]]:
+    """Convert an available proposal into a comparison-table summary."""
+    if not proposal or not proposal.get("available"):
+        return None
+    est = proposal.get("estimate") or {}
+    if not est or "combined" not in est:
+        return None
+    summary = plan_summary(plan, label=label, source="stock_satellite_variant")
+    summary["weights"] = {
+        k: round(float(v), 6)
+        for k, v in (proposal.get("combined_weights") or {}).items()
+        if float(v) > 1e-6
+    }
+    summary["expected"] = {
+        "ann_return": est["combined"]["ann_return"],
+        "ann_vol": est["combined"]["ann_vol"],
+        "sharpe_hint": est["combined"]["sharpe"],
+    }
+    summary["backtest"] = {
+        "ann_return": est["combined"]["ann_return"],
+        "ann_vol": est["combined"]["ann_vol"],
+        "sharpe": est["combined"]["sharpe"],
+        "max_drawdown": est["combined"]["max_drawdown"],
+    }
+    summary["strategy"] = dict(summary.get("strategy") or {})
+    summary["strategy"]["name_en"] = (
+        str(summary["strategy"].get("name_en", "")) + " · stock satellite variant")
+    summary["strategy"]["name_zh"] = (
+        str(summary["strategy"].get("name_zh", "")) + " · 股票卫星变体")
+    summary["source"] = "stock_satellite_variant"
+    return summary
 
 
 def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,

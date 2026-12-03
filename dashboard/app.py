@@ -1917,6 +1917,21 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     json.dumps(_sat, ensure_ascii=False, indent=2),
                     file_name="atlas_stock_satellite.json",
                     mime="application/json", key="dl_stock_satellite")
+                if st.button(t("stocks.sat_save_variant", lang),
+                             key="stock_sat_save_variant"):
+                    from invest_agent import compare as _cmp_mod  # noqa: E402
+                    from invest_agent.equity import satellite as _sat_mod  # noqa: E402
+                    _variant = _sat_mod.to_variant(
+                        plan, _sat, label=t("stocks.sat_variant_label", lang))
+                    if _variant is None:
+                        st.warning(t("stocks.sat_variant_no_est", lang))
+                    else:
+                        _vsaved = list(
+                            st.session_state.get("atlas_saved_plans", []))
+                        st.session_state["atlas_saved_plans"] = (
+                            _vsaved + [_variant])[-_cmp_mod.MAX_SAVED:]
+                        st.toast(t("stocks.sat_variant_saved", lang))
+                        st.rerun()
                 st.caption(t("stocks.sat_note", lang))
             elif _sat:
                 st.warning(t("stocks.sat_unavailable", lang,
