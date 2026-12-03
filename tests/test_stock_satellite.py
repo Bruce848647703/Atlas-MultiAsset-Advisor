@@ -68,6 +68,68 @@ def test_satellite_variant_summary(plan):
         plan, {"available": True, "estimate": None}) is None
 
 
+def test_satellite_sector_cap_holds_after_selection(plan):
+    stocks = research.load_stocks()
+    sectors = ["tech"] * 4 + ["finance"] * 2 + ["consumer"] * 11
+    candidates = [{
+        "id": s.id, "symbol": s.symbol_ak, "name_zh": s.name_zh,
+        "name_en": s.name_en, "sector": sector,
+        "sector_zh": s.sector_zh, "score": 1.0,
+    } for s, sector in zip(stocks, sectors)]
+    fake = {"available": True, "candidates": candidates,
+            "provider": "synthetic", "effective_provider": "synthetic",
+            "data_source": "synthetic"}
+    out = satellite.propose(plan, fake, budget=0.10, max_stock=0.02,
+                            max_sector_share=0.40, max_names=15)
+    assert out["available"] is True
+    assert len(out["selected"]) >= 5
+    counts: dict = {}
+    for row in out["selected"]:
+        counts[row["sector"]] = counts.get(row["sector"], 0) + 1
+    share = {k: v / len(out["selected"]) for k, v in counts.items()}
+    assert max(share.values()) <= 0.40 + 1e-9
+    assert len(out["selected"]) == 10
+
+    # Two sectors cannot both stay within a 40% share cap.
+    narrow = dict(fake, candidates=[
+        dict(c, sector="tech" if i < 6 else "finance")
+        for i, c in enumerate(candidates[:12])])
+    blocked = satellite.propose(plan, narrow, budget=0.10, max_stock=0.02,
+                                max_sector_share=0.40)
+    assert blocked["available"] is False
+    assert "sector cap" in blocked["reason"]
+
+
+def test_estimate_handles_missing_stock_months(plan, monkeypatch):
+    import math
+
+    import pandas as pd
+
+    stocks = research.load_stocks()[:6]
+    idx = research._period_index(60)
+    frame = pd.DataFrame({s.id: 0.005 for s in stocks}, index=idx)
+    frame.iloc[5, 0] = float("nan")
+    amounts = pd.DataFrame(1e9, index=idx, columns=frame.columns)
+    monkeypatch.setattr(research, "stock_panel",
+                        lambda *a, **k: (frame, amounts, "synthetic"))
+    candidates = [{
+        "id": s.id, "symbol": s.symbol_ak, "name_zh": s.name_zh,
+        "name_en": s.name_en, "sector": f"sector_{i}",
+        "sector_zh": s.sector_zh, "score": 1.0,
+    } for i, s in enumerate(stocks)]
+    out = satellite.propose(plan, {
+        "available": True, "candidates": candidates,
+        "effective_provider": "synthetic", "data_source": "synthetic",
+    }, budget=0.10, max_stock=0.02, max_sector_share=1.0)
+    assert out["available"] is True
+    est = out["estimate"]
+    for key in ("ann_return", "ann_vol", "sharpe", "max_drawdown"):
+        assert math.isfinite(est["combined"][key])
+    assert math.isfinite(est["attribution"]["risk"]["core"])
+    assert abs(est["attribution"]["risk"]["core"] +
+               est["attribution"]["risk"]["satellite"] - 1.0) < 1e-4
+
+
 def test_satellite_requires_c4_and_research(plan):
     c1 = InvestAgent().offline_plan({i: 0 for i in range(9)},
                                     capital=300_000)["plan"]

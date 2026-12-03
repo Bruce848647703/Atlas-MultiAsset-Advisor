@@ -14,6 +14,7 @@ Constraints:
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -46,7 +47,10 @@ def _estimate(plan, selected: List[Dict[str, Any]],
         common = aret.index.intersection(sret.index)
         if len(common) < 24:
             return None
-        aret, sret = aret.loc[common], sret.loc[common]
+        # A suspended/missing month is treated as a flat month rather than
+        # letting NaNs poison every metric and attribution value.
+        aret = aret.loc[common].fillna(0.0)
+        sret = sret.loc[common].fillna(0.0)
     except Exception:  # noqa: BLE001 - estimate is optional
         return None
 
@@ -172,26 +176,36 @@ def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,
     if target_budget <= 1e-9:
         return {"available": False, "reason": "no stock satellite budget"}
 
-    candidates = list(research.get("candidates") or [])[:max_names]
+    candidates = list(research.get("candidates") or [])
     if len(candidates) < min_names:
         return {"available": False,
                 "reason": f"need at least {min_names} candidates"}
 
-    planned_names = min(max_names, len(candidates))
-    sector_slots = max(1, int(round(max_sector_share * planned_names)))
+    # Try the largest feasible name count. The per-sector slot count is derived
+    # from that final count so the stated share cap holds after selection (a
+    # fixed slot count based on max_names can leave a sector over its share
+    # when fewer names are ultimately available).
     selected: List[Dict[str, Any]] = []
-    sector_count: Dict[str, int] = {}
-    for c in candidates:
-        sector = str(c.get("sector", "other"))
-        if sector_count.get(sector, 0) >= sector_slots:
-            continue
-        selected.append(c)
-        sector_count[sector] = sector_count.get(sector, 0) + 1
-        if len(selected) >= max_names:
+    best_n = 0
+    for n_names in range(max_names, min_names - 1, -1):
+        slots = int(math.floor(max_sector_share * n_names + 1e-9))
+        trial: List[Dict[str, Any]] = []
+        sector_count: Dict[str, int] = {}
+        for c in candidates:
+            sector = str(c.get("sector", "other"))
+            if sector_count.get(sector, 0) >= slots:
+                continue
+            trial.append(c)
+            sector_count[sector] = sector_count.get(sector, 0) + 1
+            if len(trial) >= n_names:
+                break
+        best_n = max(best_n, len(trial))
+        if len(trial) >= n_names:
+            selected = trial
             break
     if len(selected) < min_names:
         return {"available": False,
-                "reason": f"only {len(selected)} names after sector cap"}
+                "reason": f"only {best_n} names after sector cap"}
 
     per_name = min(max_stock, target_budget / len(selected))
     satellite_total = per_name * len(selected)

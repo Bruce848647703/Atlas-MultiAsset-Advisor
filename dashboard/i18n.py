@@ -673,9 +673,10 @@ S = {
     "stocks.sat_variant_no_est": ("需要静态历史估算才能保存对比变体。",
                                   "A static historical estimate is required to "
                                   "save a comparison variant."),
-    "stocks.sat_note": ("研究提案：未应用到方案、回测或报告；Phase 2a 不含基本面/PIT 数据。",
+    "stocks.sat_note": ("研究提案：未应用到方案、回测或报告；可选 PIT 基本面来自本地 CSV，未建模交易摩擦。",
                         "Research proposal only; not applied to the plan, backtest or "
-                        "report. Phase 2a excludes fundamentals/PIT data."),
+                        "report. Optional PIT fundamentals come from a local CSV; "
+                        "execution frictions are not modelled."),
     "factor.kb": ("因子库", "Factor Knowledge Base"),
     "factor.kb_stats": ("共 {n} 个因子 · {c} 个类别 · {r} 条记录",
                         "{n} factors · {c} categories · {r} records"),
