@@ -37,6 +37,29 @@ def test_satellite_proposal_bounded(plan):
     assert not re.search(r"[\u4e00-\u9fff]", en)
 
 
+def test_satellite_variant_summary(plan):
+    res = research.screen_stocks("C4", provider_name="synthetic",
+                                 top_n=15, min_adv=0, sector_limit=3)
+    out = satellite.propose(plan, res, budget=0.10, max_stock=0.02,
+                            max_sector_share=0.40)
+    var = satellite.to_variant(plan, out, label="Test variant")
+    assert var is not None
+    assert var["source"] == "stock_satellite_variant"
+    assert var["label"] == "Test variant"
+    assert abs(sum(var["weights"].values()) - 1.0) < 1e-4
+    est = out["estimate"]["combined"]
+    assert var["expected"]["ann_return"] == est["ann_return"]
+    assert var["expected"]["ann_vol"] == est["ann_vol"]
+    assert var["backtest"]["sharpe"] == est["sharpe"]
+    assert var["backtest"]["max_drawdown"] == est["max_drawdown"]
+    assert "stock satellite variant" in var["strategy"]["name_en"]
+    assert "股票卫星变体" in var["strategy"]["name_zh"]
+
+    assert satellite.to_variant(plan, {"available": False}) is None
+    assert satellite.to_variant(
+        plan, {"available": True, "estimate": None}) is None
+
+
 def test_satellite_requires_c4_and_research(plan):
     c1 = InvestAgent().offline_plan({i: 0 for i in range(9)},
                                     capital=300_000)["plan"]

@@ -659,6 +659,13 @@ S = {
     "stocks.sat_before": ("调整前", "Before"),
     "stocks.sat_after": ("调整后", "After"),
     "stocks.sat_download": ("下载卫星提案 JSON", "Download satellite JSON"),
+    "stocks.sat_save_variant": ("保存为对比变体", "Save as comparison variant"),
+    "stocks.sat_variant_label": ("股票卫星变体", "Stock satellite variant"),
+    "stocks.sat_variant_saved": ("已保存股票卫星对比变体。",
+                                 "Stock satellite comparison variant saved."),
+    "stocks.sat_variant_no_est": ("需要静态历史估算才能保存对比变体。",
+                                  "A static historical estimate is required to "
+                                  "save a comparison variant."),
     "stocks.sat_note": ("研究提案：未应用到方案、回测或报告；Phase 2a 不含基本面/PIT 数据。",
                         "Research proposal only; not applied to the plan, backtest or "
                         "report. Phase 2a excludes fundamentals/PIT data."),

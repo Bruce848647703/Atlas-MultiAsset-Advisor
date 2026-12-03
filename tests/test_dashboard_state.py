@@ -297,6 +297,13 @@ def test_stock_satellite_proposal_panel(dashboard):
     assert any(m.label == "Satellite weight" for m in at.metric)
     assert "Research Stock Satellite Proposal" in _report_text(at)
 
+    next(b for b in at.button if b.key == "stock_sat_save_variant").click().run()
+    assert not at.exception
+    saved = at.session_state["atlas_saved_plans"]
+    assert saved and saved[-1]["source"] == "stock_satellite_variant"
+    assert abs(sum(saved[-1]["weights"].values()) - 1.0) < 1e-4
+    assert saved[-1]["backtest"]["sharpe"] == sat["estimate"]["combined"]["sharpe"]
+
     _button(at, "Generate plan").click().run()
     assert "atlas_stock_satellite" not in at.session_state
 
