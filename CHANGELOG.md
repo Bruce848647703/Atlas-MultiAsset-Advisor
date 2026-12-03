@@ -3,7 +3,7 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
-## [Unreleased]
+## [v0.1.5] — 2026-12-03
 
 ### Added
 
