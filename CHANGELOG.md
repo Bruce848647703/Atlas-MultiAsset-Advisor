@@ -10,6 +10,20 @@ This project follows semantic versioning once a release is tagged.
 - Approximate return/risk contribution for the research stock satellite,
   split into ETF core vs stock satellite in the dashboard and reports.
 
+### Fixed
+
+- Enforce the stock-satellite per-sector cap against the final selected count;
+  a fixed slot count could leave a sector above its stated share when fewer
+  names were available.
+- Treat missing/suspended stock months as flat returns in the satellite
+  estimate instead of letting NaNs poison metrics and attribution.
+- Refresh the stale dashboard note that still claimed fundamentals were absent.
+
+### Engineering
+
+- 316 offline tests including fundamentals, stock research/satellite, API,
+  dashboard, brief and release pipeline checks.
+
 ## [v0.1.5] — 2026-12-03
 
 ### Added
