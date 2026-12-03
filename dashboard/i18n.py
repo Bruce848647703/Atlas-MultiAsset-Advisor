@@ -655,6 +655,13 @@ S = {
     "stocks.sat_mdd": ("最大回撤", "Max DD"),
     "stocks.sat_months": ("{n} 个月静态历史；非走查回测。",
                           "{n} months, static historical; not walk-forward."),
+    "stocks.sat_contrib": ("收益 / 风险贡献（近似）",
+                           "Return / risk contribution (approx.)"),
+    "stocks.sat_contrib_return": ("收益贡献", "Return contrib."),
+    "stocks.sat_contrib_risk": ("风险贡献", "Risk contrib."),
+    "stocks.sat_contrib_note": ("算术月度收益与协方差近似分解；非走查归因。",
+                                "Arithmetic monthly return and covariance "
+                                "decomposition; not walk-forward attribution."),
     "stocks.sat_core": ("ETF 核心调整", "ETF core adjustment"),
     "stocks.sat_before": ("调整前", "Before"),
     "stocks.sat_after": ("调整后", "After"),

@@ -409,6 +409,17 @@ def _render_stock_satellite_zh(sat: Dict) -> str:
                      f"| {m.get('ann_vol', 0):.1%} | {m.get('sharpe', 0):.2f} "
                      f"| {m.get('max_drawdown', 0):.1%} |")
         L.append(f"\n_{est.get('n_obs', 0)} 个月静态历史；不是走查回测。_\n")
+        att = est.get("attribution") or {}
+        if att:
+            L += ["**收益 / 风险贡献（近似）**", "",
+                  "| 组合 | 收益贡献 | 风险贡献 |",
+                  "|---|---|---|"]
+            for key, label in (("core", "ETF 核心"), ("satellite", "股票卫星")):
+                L.append(
+                    f"| {label} "
+                    f"| {(att.get('return') or {}).get(key, 0):+.1%} "
+                    f"| {(att.get('risk') or {}).get(key, 0):.1%} |")
+            L.append("\n_算术月度收益与协方差近似分解；不是走查归因。_\n")
     L.append("_研究提案，未应用到当前方案、回测或报告；不构成投资建议。_\n")
     return "\n".join(L)
 
@@ -443,6 +454,19 @@ def _render_stock_satellite_en(sat: Dict) -> str:
                      f"| {m.get('max_drawdown', 0):.1%} |")
         L.append(f"\n_{est.get('n_obs', 0)} months, static; not a walk-forward "
                  f"stock backtest._\n")
+        att = est.get("attribution") or {}
+        if att:
+            L += ["**Return / risk contribution (approx.)**", "",
+                  "| Portfolio | Return contrib. | Risk contrib. |",
+                  "|---|---|---|"]
+            for key, label in (("core", "ETF core"),
+                               ("satellite", "Stock satellite")):
+                L.append(
+                    f"| {label} "
+                    f"| {(att.get('return') or {}).get(key, 0):+.1%} "
+                    f"| {(att.get('risk') or {}).get(key, 0):.1%} |")
+            L.append("\n_Arithmetic monthly return and covariance decomposition; "
+                     "not walk-forward attribution._\n")
     L.append("_Research proposal only; not applied to the live plan, backtest or "
              "report. Not investment advice._\n")
     return "\n".join(L)

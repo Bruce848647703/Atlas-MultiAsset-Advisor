@@ -1893,6 +1893,18 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     } for k in ("core", "satellite", "combined")],
                         hide_index=True, use_container_width=True)
                     st.caption(t("stocks.sat_months", lang, n=_est["n_obs"]))
+                    _att = _est.get("attribution") or {}
+                    if _att:
+                        st.markdown(f"**{t('stocks.sat_contrib', lang)}**")
+                        st.dataframe([{
+                            t("stocks.sat_scenario", lang): _est_labels[k],
+                            t("stocks.sat_contrib_return", lang):
+                                f"{(_att.get('return') or {}).get(k, 0):+.1%}",
+                            t("stocks.sat_contrib_risk", lang):
+                                f"{(_att.get('risk') or {}).get(k, 0):.1%}",
+                        } for k in ("core", "satellite")],
+                            hide_index=True, use_container_width=True)
+                        st.caption(t("stocks.sat_contrib_note", lang))
                 st.markdown(f"**{t('stocks.sat_selected', lang)}**")
                 st.dataframe([{
                     t("stocks.name", lang): (_r["name_en"] if lang == "en"
