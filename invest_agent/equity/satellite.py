@@ -161,8 +161,8 @@ def propose(plan, research: Dict[str, Any], *, budget: float = 0.10,
     max_sector_share = float(max_sector_share)
     if not 0.0 < budget <= 0.15:
         raise ValueError("budget must be in (0, 0.15]")
-    if not 0.0 < max_stock <= 0.05:
-        raise ValueError("max_stock must be in (0, 0.05]")
+    if not 0.0 < max_stock <= 0.02:
+        raise ValueError("max_stock must be in (0, 0.02]")
     if not 0.1 <= max_sector_share <= 1.0:
         raise ValueError("max_sector_share must be in [0.1, 1.0]")
     min_names = max(3, min(int(min_names), 20))

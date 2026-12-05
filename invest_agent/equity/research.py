@@ -254,6 +254,11 @@ def screen_stocks(tier: str = "C4", *, provider_name: str = "synthetic",
         tier = "C4"
 
     ret, amt, source = stock_panel(stocks, provider_name, n_months)
+    if as_of is not None:
+        # Point-in-time screen: never use price/volume history after as_of.
+        cutoff = pd.Period(as_of, freq="M")
+        ret = ret[ret.index <= cutoff]
+        amt = amt[amt.index <= cutoff]
     sectors = pd.Series({s.id: s.sector for s in stocks
                          if s.id in ret.columns})
     adv = amt.tail(6).mean() if len(amt) else pd.Series(dtype=float)

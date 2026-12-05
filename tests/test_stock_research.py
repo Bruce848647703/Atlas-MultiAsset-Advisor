@@ -46,3 +46,17 @@ def test_liquidity_filter_excludes_everything():
     out = research.screen_stocks("C4", top_n=8, min_adv=10**15)
     assert out["available"] is False
     assert any(e["reason"] == "low_liquidity" for e in out["excluded"])
+
+
+def test_screen_as_of_truncates_price_history():
+    from datetime import date
+
+    asof = date(date.today().year - 2, 12, 31)
+    cut = research.screen_stocks("C4", provider_name="synthetic", top_n=10,
+                                 min_adv=0, as_of=asof)
+    full = research.screen_stocks("C4", provider_name="synthetic", top_n=10,
+                                  min_adv=0)
+    assert cut["available"] is True
+    assert cut["as_of"] == f"{asof.year}-12"
+    assert (cut["candidates"][0]["history_months"] <
+            full["candidates"][0]["history_months"])

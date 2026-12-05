@@ -145,3 +145,5 @@ def test_satellite_validation(plan):
         satellite.propose(plan, res, budget=0.5)
     with pytest.raises(ValueError):
         satellite.propose(plan, res, max_stock=0.5)
+    with pytest.raises(ValueError):
+        satellite.propose(plan, res, max_stock=0.021)

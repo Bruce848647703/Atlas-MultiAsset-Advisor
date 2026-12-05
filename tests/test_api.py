@@ -92,6 +92,14 @@ def test_stock_satellite_endpoint(client):
     assert data["satellite"]["estimate"]["n_obs"] >= 24
 
 
+def test_stock_satellite_endpoint_rejects_single_stock_above_cap(client):
+    r = client.post("/api/v1/stocks/satellite", json={
+        "capital": 600000, "top_n": 12, "min_adv": 0,
+        "budget": 0.10, "max_stock": 0.03,
+    })
+    assert r.status_code == 422
+
+
 def test_brief_endpoint(client):
     r = client.post("/api/v1/brief", json={
         "capital": 300_000, "target_value": 800_000, "years": 3,

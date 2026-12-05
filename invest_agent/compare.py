@@ -59,6 +59,17 @@ def plan_summary(plan, *, label: Optional[str] = None,
     }
 
 
+def summary_identity(summary: Dict[str, Any]) -> tuple:
+    """Stable identity for de-duplicating saved summaries with equal weights."""
+    items = []
+    for key, value in (summary.get("weights") or {}).items():
+        try:
+            items.append((str(key), round(float(value), 6)))
+        except (TypeError, ValueError):
+            continue
+    return (str(summary.get("source", "")), tuple(sorted(items)))
+
+
 def summary_from_snapshot(data: Dict[str, Any],
                           label: Optional[str] = None) -> Dict[str, Any]:
     """Import the read-only summary embedded in an Atlas JSON snapshot."""

@@ -12,6 +12,11 @@ This project follows semantic versioning once a release is tagged.
 
 ### Fixed
 
+- Hard-cap single-stock weight at 2% across the engine, API and dashboard to
+  match the stated satellite policy.
+- Truncate price/volume history in programmatic `as_of` screens so they no
+  longer mix point-in-time fundamentals with later price factors.
+- De-duplicate repeated saves of the same stock-satellite comparison variant.
 - Enforce the stock-satellite per-sector cap against the final selected count;
   a fixed slot count could leave a sector above its stated share when fewer
   names were available.
@@ -21,7 +26,7 @@ This project follows semantic versioning once a release is tagged.
 
 ### Engineering
 
-- 316 offline tests including fundamentals, stock research/satellite, API,
+- 318 offline tests including fundamentals, stock research/satellite, API,
   dashboard, brief and release pipeline checks.
 
 ## [v0.1.5] — 2026-12-03
