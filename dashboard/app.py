@@ -1844,10 +1844,14 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     1.0, format="%.0f%%", key="stock_sat_budget")
                 st.session_state["stock_sat_budget_persist"] = _sat_budget
             with _sa2:
+                _sat_max_default = min(2.0, max(
+                    1.0, float(st.session_state.get("stock_sat_max_persist", 2.0))))
+                if float(st.session_state.get("stock_sat_max", 2.0)) > 2.0:
+                    st.session_state["stock_sat_max"] = 2.0
                 _sat_max = st.slider(
-                    t("stocks.sat_max_stock", lang), 1.0, 3.0,
-                    float(st.session_state.get("stock_sat_max_persist", 2.0)),
-                    0.5, format="%.1f%%", key="stock_sat_max")
+                    t("stocks.sat_max_stock", lang), 1.0, 2.0,
+                    _sat_max_default, 0.25, format="%.2f%%",
+                    key="stock_sat_max")
                 st.session_state["stock_sat_max_persist"] = _sat_max
             with _sa3:
                 _sat_sector = st.slider(
@@ -1940,6 +1944,9 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     else:
                         _vsaved = list(
                             st.session_state.get("atlas_saved_plans", []))
+                        _vid = _cmp_mod.summary_identity(_variant)
+                        _vsaved = [x for x in _vsaved
+                                   if _cmp_mod.summary_identity(x) != _vid]
                         st.session_state["atlas_saved_plans"] = (
                             _vsaved + [_variant])[-_cmp_mod.MAX_SAVED:]
                         st.toast(t("stocks.sat_variant_saved", lang))
