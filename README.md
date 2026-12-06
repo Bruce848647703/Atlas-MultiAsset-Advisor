@@ -592,8 +592,11 @@ Streamlit dashboard (optional): `pip install streamlit jinja2 && make dashboard`
 (or Docker) for LAN/public access.
 
 > **Community demo**: [Try Atlas live](https://repospin.dev/r/bruce848647703/atlas-multiasset-advisor)
-> is hosted by Repospin in a temporary sandbox, not by Atlas. It stops after
-> about 10 minutes; do not enter personal or portfolio data.
+> is hosted by Repospin in a temporary sandbox, not by Atlas. The first launch
+> can take 30–60 seconds, and live market feeds are unavailable there (offline /
+> synthetic data is used). The sandbox stops after about 10 minutes and its URL
+> then expires; reopen the Repospin page to start a new demo. Do not enter
+> personal or portfolio data.
 
 ### HTTP API (FastAPI)
 
