@@ -3,7 +3,17 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
-## [Unreleased]
+## [v0.1.7] — 2026-12-12
+
+### Added
+
+- A clearly labelled community demo badge and sandbox usage note (hosted by
+  Repospin, not by Atlas).
+
+### Changed
+
+- Consolidated Docker GitHub Actions bumps: setup-qemu v4, setup-buildx v4,
+  login v4, metadata v6 and build-push v7.
 
 ### Fixed
 
