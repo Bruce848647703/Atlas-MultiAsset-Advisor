@@ -342,7 +342,7 @@ own, no manual trigger needed**:
 
 **Autonomous scheduling (learns even when you're not using Atlas)**:
 - `make evolve-daemon`: background daemon, one learning cycle every 6h (`scripts/evolution_daemon.py`);
-- **Startup catch-up**: on every page load, if >24h since last learning, auto-run a background cycle (`maybe_autolearn`);
+- **Startup catch-up (opt-in)**: set `ATLAS_AUTOLEARN=1` to auto-run a background cycle when >24h since the last learning; disabled by default because it is CPU-heavy and unsuitable for demo/free hosting. `maybe_autolearn` also uses a spawn lock so concurrent page loads cannot start duplicate daemons;
 - systemd: `deploy/atlas-evolution.service`; cron also works.
 State logged in `data/evolution_state.json`; visible in the "Factor Self-Evolution" panel.
 
@@ -578,7 +578,7 @@ pip install -r requirements.txt          # numpy/pandas/scipy/matplotlib/openai/
 
 make demo        # offline demo: mass / affluent / HNW → examples/demo_outputs/
 make lint        # ruff static checks (pip install -r requirements-dev.txt)
-make test        # unit + integration tests (318)
+make test        # unit + integration tests (320)
 make eval        # compliance gate (weight legality / caps / disclaimer / segment access)
 make sft         # generate 400 SFT conversations → training/sft_data/train.jsonl
 
@@ -737,7 +737,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 318 tests (offline, synthetic provider)
+tests/            # 320 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates

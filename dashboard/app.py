@@ -132,11 +132,15 @@ st.markdown(
 )
 st.caption(t("app.disclaimer", lang))
 
-# Startup catch-up: if no factor-learning cycle ran recently, spawn a background
-# one so the agent keeps learning even without explicit user action.
+# Startup catch-up is opt-in: a full learning cycle is CPU-heavy and unsuitable
+# for free hosting / demo sandboxes. Enable with ATLAS_AUTOLEARN=1.
 try:
-    from invest_agent.factors.factor_evolution import maybe_autolearn as _autolearn  # noqa: E402
-    _autolearn(threshold_hours=24.0)
+    from invest_agent.factors.factor_evolution import (  # noqa: E402
+        autolearn_enabled as _autolearn_enabled,
+        maybe_autolearn as _autolearn,
+    )
+    if _autolearn_enabled():
+        _autolearn(threshold_hours=24.0)
 except Exception:  # noqa: BLE001 - learning must never break the page
     pass
 

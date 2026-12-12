@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from typing import Dict, List, Optional
 
@@ -30,9 +31,11 @@ import numpy as np
 
 from .factor_store import add_factor, import_knowledge_base, stats
 
-_STATE_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-    "data", "evolution_state.json")
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+_STATE_PATH = os.path.join(_ROOT, "data", "evolution_state.json")
+_LOCK_PATH = os.path.join(_ROOT, "data", "evolution_daemon.lock")
+_AUTOLEARN_ENV = "ATLAS_AUTOLEARN"
+_LOCK_GRACE_SECONDS = 60.0
 
 # factor-concept keywords scanned in broker-report / news titles
 FACTOR_KEYWORDS = {
@@ -371,22 +374,93 @@ def run_cycle(provider_name: str = "merged", months: int = 96,
 # ---------------------------------------------------------------------------
 # Autonomous triggers (learn even when nobody is actively using Atlas)
 # ---------------------------------------------------------------------------
+def autolearn_enabled() -> bool:
+    """Whether CPU-heavy startup learning is explicitly enabled."""
+    return os.environ.get(_AUTOLEARN_ENV, "").strip().lower() in {
+        "1", "true", "yes", "on"}
+
+
+def _lock_owner_pid() -> Optional[int]:
+    try:
+        with open(_LOCK_PATH, encoding="utf-8") as handle:
+            raw = handle.read().strip()
+        return int(raw) if raw else None
+    except (OSError, ValueError):
+        return None
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _lock_active() -> bool:
+    """True when a daemon owns the lock, or a spawn is still being recorded."""
+    try:
+        stat = os.stat(_LOCK_PATH)
+    except OSError:
+        return False
+    pid = _lock_owner_pid()
+    if pid is not None and _pid_alive(pid):
+        return True
+    if pid is None and time.time() - stat.st_mtime < _LOCK_GRACE_SECONDS:
+        return True
+    try:
+        os.remove(_LOCK_PATH)
+    except OSError:
+        pass
+    return False
+
+
+def _take_lock() -> bool:
+    try:
+        fd = os.open(_LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        if _lock_active():
+            return False
+        try:
+            fd = os.open(_LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except OSError:
+            return False
+    except OSError:
+        return False
+    try:
+        os.write(fd, b"pending")
+    finally:
+        os.close(fd)
+    return True
+
+
 def trigger_background_cycle(provider_name: str = "merged", months: int = 96) -> bool:
     """Launch a detached one-shot learning cycle (non-blocking). Returns True if
     spawned. Used for startup catch-up so the agent learns on its own schedule."""
     import subprocess
-    root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    root = _ROOT
     script = os.path.join(root, "scripts", "evolution_daemon.py")
     log = os.path.join(root, "data", "evolution_daemon.log")
     try:
         os.makedirs(os.path.dirname(log), exist_ok=True)
+        if not _take_lock():
+            return False
         with open(log, "a", encoding="utf-8") as lf:
-            subprocess.Popen(
+            proc = subprocess.Popen(
                 [sys.executable, script, "--once", "--provider", provider_name,
                  "--months", str(months)],
                 stdout=lf, stderr=lf, start_new_session=True, cwd=root)
+        try:
+            with open(_LOCK_PATH, "w", encoding="utf-8") as handle:
+                handle.write(str(proc.pid))
+        except OSError:
+            pass
         return True
     except Exception:  # noqa: BLE001
+        try:
+            os.remove(_LOCK_PATH)
+        except OSError:
+            pass
         return False
 
 

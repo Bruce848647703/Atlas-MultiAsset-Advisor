@@ -109,6 +109,32 @@ def test_maybe_autolearn_noop_when_fresh(tmp_path, monkeypatch):
     assert res["triggered"] is False      # recent run -> no spawn
 
 
+def test_autolearn_is_opt_in(monkeypatch):
+    import invest_agent.factors.factor_evolution as fe
+    monkeypatch.delenv("ATLAS_AUTOLEARN", raising=False)
+    assert fe.autolearn_enabled() is False
+    monkeypatch.setenv("ATLAS_AUTOLEARN", "1")
+    assert fe.autolearn_enabled() is True
+    monkeypatch.setenv("ATLAS_AUTOLEARN", "false")
+    assert fe.autolearn_enabled() is False
+
+
+def test_daemon_spawn_lock(tmp_path, monkeypatch):
+    import os
+
+    import invest_agent.factors.factor_evolution as fe
+    lock = tmp_path / "evolution_daemon.lock"
+    monkeypatch.setattr(fe, "_LOCK_PATH", str(lock))
+
+    assert fe._take_lock() is True
+    assert fe._take_lock() is False          # pending lock is respected
+    lock.write_text(str(os.getpid()))
+    assert fe._lock_active() is True
+    lock.write_text("99999999")              # stale/dead owner
+    assert fe._lock_active() is False
+    assert not lock.exists()
+
+
 def test_pdf_miner_concept_mining():
     from invest_agent.factors.report_pdf_miner import mine_factors_from_text
     text = ("公司估值处于低位，市盈率具备吸引力。"
