@@ -26,9 +26,26 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from invest_agent.factors.factor_evolution import run_cycle  # noqa: E402
 
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LOCK_PATH = os.path.join(_ROOT, "data", "evolution_daemon.lock")
+
 
 def _log(msg: str) -> None:
     print(f"[{datetime.now().isoformat(timespec='seconds')}] {msg}", flush=True)
+
+
+def _release_lock() -> None:
+    """Remove our spawn lock without touching a lock owned by another process."""
+    try:
+        with open(_LOCK_PATH, encoding="utf-8") as handle:
+            owner = int(handle.read().strip())
+    except (OSError, ValueError):
+        return
+    if owner == os.getpid():
+        try:
+            os.remove(_LOCK_PATH)
+        except OSError:
+            pass
 
 
 def main() -> int:
@@ -42,17 +59,20 @@ def main() -> int:
 
     _log(f"evolution daemon started (interval={args.interval_hours}h, "
          f"provider={args.provider}, months={args.months})")
-    while True:
-        try:
-            rep = run_cycle(provider_name=args.provider, months=args.months)
-            _log(f"cycle done: factors {rep['factors_before']}->{rep['factors_after']} "
-                 f"(kb {rep['knowledge_base_imported']}, broker {rep['broker_report_factors']}, "
-                 f"empirical {len(rep['learned_empirical'])}, online {rep['collected_online']})")
-        except Exception as e:  # noqa: BLE001 - daemon must never die
-            _log(f"cycle failed: {type(e).__name__}: {e}")
-        if args.once:
-            break
-        time.sleep(max(args.interval_hours, 0.1) * 3600)
+    try:
+        while True:
+            try:
+                rep = run_cycle(provider_name=args.provider, months=args.months)
+                _log(f"cycle done: factors {rep['factors_before']}->{rep['factors_after']} "
+                     f"(kb {rep['knowledge_base_imported']}, broker {rep['broker_report_factors']}, "
+                     f"empirical {len(rep['learned_empirical'])}, online {rep['collected_online']})")
+            except Exception as e:  # noqa: BLE001 - daemon must never die
+                _log(f"cycle failed: {type(e).__name__}: {e}")
+            if args.once:
+                break
+            time.sleep(max(args.interval_hours, 0.1) * 3600)
+    finally:
+        _release_lock()
     return 0
 
 

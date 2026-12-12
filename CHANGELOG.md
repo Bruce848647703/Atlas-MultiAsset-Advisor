@@ -3,6 +3,19 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [Unreleased]
+
+### Fixed
+
+- Startup factor learning is now opt-in (`ATLAS_AUTOLEARN=1`) and guarded by a
+  spawn lock, preventing CPU-heavy background cycles from exhausting resource
+  limits in demo or free-hosting environments.
+
+### Engineering
+
+- 320 offline tests including fundamentals, stock research/satellite, API,
+  dashboard, brief and release pipeline checks.
+
 ## [v0.1.6] — 2026-12-05
 
 ### Added
