@@ -120,7 +120,7 @@ def test_estimate_handles_missing_stock_months(plan, monkeypatch):
     out = satellite.propose(plan, {
         "available": True, "candidates": candidates,
         "effective_provider": "synthetic", "data_source": "synthetic",
-    }, budget=0.10, max_stock=0.02, max_sector_share=1.0)
+    }, budget=0.10, max_stock=0.02, max_sector_share=0.40)
     assert out["available"] is True
     est = out["estimate"]
     for key in ("ann_return", "ann_vol", "sharpe", "max_drawdown"):
@@ -147,3 +147,5 @@ def test_satellite_validation(plan):
         satellite.propose(plan, res, max_stock=0.5)
     with pytest.raises(ValueError):
         satellite.propose(plan, res, max_stock=0.021)
+    with pytest.raises(ValueError):
+        satellite.propose(plan, res, max_sector_share=0.41)

@@ -3,6 +3,15 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [Unreleased]
+
+### Fixed
+
+- Enforce the stock satellite's 40% per-sector cap in the engine, API and
+  dashboard instead of allowing callers to raise it to 100%.
+- Keep the dashboard satellite budget slider above zero so it cannot submit a
+  value the engine rejects.
+
 ## [v0.1.7] — 2026-12-12
 
 ### Added
