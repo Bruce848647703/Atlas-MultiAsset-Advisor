@@ -3,7 +3,7 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
-## [Unreleased]
+## [v0.1.8] — 2026-12-14
 
 ### Fixed
 
@@ -11,6 +11,11 @@ This project follows semantic versioning once a release is tagged.
   dashboard instead of allowing callers to raise it to 100%.
 - Keep the dashboard satellite budget slider above zero so it cannot submit a
   value the engine rejects.
+
+### Engineering
+
+- 320 offline tests including fundamentals, stock research/satellite, API,
+  dashboard, brief and release pipeline checks.
 
 ## [v0.1.7] — 2026-12-12
 
