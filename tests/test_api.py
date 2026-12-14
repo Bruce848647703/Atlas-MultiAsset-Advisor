@@ -98,6 +98,11 @@ def test_stock_satellite_endpoint_rejects_single_stock_above_cap(client):
         "budget": 0.10, "max_stock": 0.03,
     })
     assert r.status_code == 422
+    r = client.post("/api/v1/stocks/satellite", json={
+        "capital": 600000, "top_n": 12, "min_adv": 0,
+        "budget": 0.10, "max_sector_share": 0.5,
+    })
+    assert r.status_code == 422
 
 
 def test_brief_endpoint(client):

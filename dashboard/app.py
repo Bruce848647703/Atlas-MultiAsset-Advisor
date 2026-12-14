@@ -1842,10 +1842,14 @@ with st.expander(t("stocks.title", lang), expanded=False):
             st.caption(t("stocks.sat_intro", lang))
             _sa1, _sa2, _sa3, _sa4 = st.columns(4)
             with _sa1:
+                _sat_budget_default = min(15.0, max(
+                    1.0, float(st.session_state.get("stock_sat_budget_persist", 10.0))))
+                if float(st.session_state.get("stock_sat_budget", 10.0)) < 1.0:
+                    st.session_state["stock_sat_budget"] = 1.0
                 _sat_budget = st.slider(
-                    t("stocks.sat_budget", lang), 0.0, 15.0,
-                    float(st.session_state.get("stock_sat_budget_persist", 10.0)),
-                    1.0, format="%.0f%%", key="stock_sat_budget")
+                    t("stocks.sat_budget", lang), 1.0, 15.0,
+                    _sat_budget_default, 1.0, format="%.0f%%",
+                    key="stock_sat_budget")
                 st.session_state["stock_sat_budget_persist"] = _sat_budget
             with _sa2:
                 _sat_max_default = min(2.0, max(
@@ -1858,10 +1862,14 @@ with st.expander(t("stocks.title", lang), expanded=False):
                     key="stock_sat_max")
                 st.session_state["stock_sat_max_persist"] = _sat_max
             with _sa3:
+                _sat_sector_default = min(40.0, max(
+                    20.0, float(st.session_state.get("stock_sat_sector_persist", 40.0))))
+                if float(st.session_state.get("stock_sat_sector", 40.0)) > 40.0:
+                    st.session_state["stock_sat_sector"] = 40.0
                 _sat_sector = st.slider(
-                    t("stocks.sat_sector", lang), 20.0, 60.0,
-                    float(st.session_state.get("stock_sat_sector_persist", 40.0)),
-                    5.0, format="%.0f%%", key="stock_sat_sector")
+                    t("stocks.sat_sector", lang), 20.0, 40.0,
+                    _sat_sector_default, 5.0, format="%.0f%%",
+                    key="stock_sat_sector")
                 st.session_state["stock_sat_sector_persist"] = _sat_sector
             with _sa4:
                 if st.button(t("stocks.sat_run", lang), key="stock_sat_run"):

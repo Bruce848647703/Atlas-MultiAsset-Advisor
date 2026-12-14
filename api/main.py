@@ -105,7 +105,7 @@ class StockSatelliteRequest(PlanRequest):
     sector_limit: int = Field(2, ge=1, le=5)
     budget: float = Field(0.10, gt=0.0, le=0.15)
     max_stock: float = Field(0.02, gt=0.0, le=0.02)
-    max_sector_share: float = Field(0.40, ge=0.1, le=1.0)
+    max_sector_share: float = Field(0.40, ge=0.1, le=0.40)
 
 
 def _api_token() -> str:
