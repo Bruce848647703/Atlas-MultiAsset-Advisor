@@ -196,6 +196,66 @@ def test_diversity_gate_rejects_near_duplicate_performance_passers(monkeypatch):
     assert pack["max_eligible_corr"] <= loose["max_pairwise_corr"] + 1e-6
 
 
+def test_diversity_uses_active_corr_and_reports_final_peer_diagnostics(monkeypatch):
+    loose = dict(ts.GATES)
+    loose.update({
+        "min_sharpe_uplift": -1.0,
+        "min_calmar_ratio": 0.0,
+        "max_mdd_ratio": 5.0,
+        "min_t_stat": -10.0,
+        "min_dsr": 0.0,
+        "max_turnover_annual": 50.0,
+        "min_rolling_positive": 0.0,
+        "min_positive_halves": 0,
+        "max_pairwise_corr": 0.85,
+    })
+    monkeypatch.setattr(ts, "GATES", loose)
+    ts.clear_cache()
+    try:
+        pack = ts.evaluate("synthetic")
+    finally:
+        ts.clear_cache()
+    eligible = set(pack["qualified_ids"])
+    # Raw total-return correlation between these two is ~0.99 (they share the
+    # baseline); their active-return correlation is ~0.77, so both qualify.
+    assert {"cross_asset_momentum", "dual_momentum"} <= eligible
+    rows = {r["id"]: r for r in pack["strategies"]}
+    dual = rows["dual_momentum"]
+    assert dual["eligible"]
+    assert 0.0 < dual["max_active_corr"] <= loose["max_pairwise_corr"] + 1e-6
+    assert dual["max_active_corr"] < 0.90
+    assert dual["nearest_similar"] in eligible
+    assert dual["nearest_similar"] != "dual_momentum"
+
+    # The first admitted rule must also reflect later-admitted peers.
+    first = rows["cross_asset_momentum"]
+    assert first["eligible"]
+    assert first["max_active_corr"] > 0.0
+    assert first["nearest_similar"] in eligible
+    assert first["nearest_similar"] != "cross_asset_momentum"
+    eligible_rows = [r for r in pack["strategies"] if r["eligible"]]
+    assert pack["max_eligible_corr"] == pytest.approx(
+        max(r["max_active_corr"] for r in eligible_rows), abs=1e-3)
+
+    trend = rows["trend_following"]
+    assert trend["qualified"] and not trend["diversity_pass"]
+    assert trend["duplicate_of"] in eligible
+    assert trend["duplicate_of"] == trend["nearest_similar"]
+    assert trend["max_active_corr"] > loose["max_pairwise_corr"]
+
+
+def test_gate_changes_invalidate_cached_evaluation(monkeypatch):
+    ts.clear_cache()
+    try:
+        base = ts.evaluate("synthetic")
+        assert base["n_qualified"] >= 1
+        monkeypatch.setitem(ts.GATES, "min_sharpe_uplift", 99.0)
+        strict = ts.evaluate("synthetic")
+        assert strict["n_qualified"] == 0
+    finally:
+        ts.clear_cache()
+
+
 def test_tools_expose_library_and_only_store_eligible_playbooks(synthetic_pack):
     from invest_agent.risk_profiler import profile_from_answers
     from invest_agent.tools import AdvisorContext, build_tools
@@ -211,6 +271,8 @@ def test_tools_expose_library_and_only_store_eligible_playbooks(synthetic_pack):
     assert listing["n_qualified"] == synthetic_pack["n_qualified"]
     assert listing["qualified_ids"] == synthetic_pack["qualified_ids"]
     assert listing["gates"]["max_pairwise_corr"] == ts.GATES["max_pairwise_corr"]
+    for row in listing["strategies"]:
+        assert {"max_active_corr", "nearest_similar", "duplicate_of"} <= set(row)
 
     eligible = _eligible_id(synthetic_pack)
     stored = tools["apply_timing_views"].handler({"strategy_id": eligible})
@@ -229,3 +291,48 @@ def test_tools_expose_library_and_only_store_eligible_playbooks(synthetic_pack):
     assert ctx.timing_view.source == f"strategy:{eligible}"
     assert "error" in tools["build_investment_plan"].handler(
         {"timing": f"strategy:{rejected}"})
+
+
+def test_apply_timing_views_tool_rejects_conflicts_and_empty_override(synthetic_pack):
+    from invest_agent.risk_profiler import profile_from_answers
+    from invest_agent.tools import AdvisorContext, build_tools
+
+    ctx = AdvisorContext(provider_name="synthetic")
+    ctx.profile = profile_from_answers({i: 2 for i in range(9)}, capital=800_000)
+    tools = {t.name: t for t in build_tools(ctx)}
+    eligible = _eligible_id(synthetic_pack)
+
+    stored = tools["apply_timing_views"].handler(
+        {"views": {"equity_cn": -0.25}})
+    assert stored["stored"] is True
+    assert ctx.timing_view.tilts == {"equity_cn": -0.25}
+
+    conflict = tools["apply_timing_views"].handler(
+        {"strategy_id": eligible, "views": {"equity_cn": 0.5}})
+    assert "error" in conflict and "不能同时提供" in conflict["error"]
+    assert ctx.timing_view.tilts == {"equity_cn": -0.25}
+
+    conflict_text = tools["apply_timing_views"].handler(
+        {"views": {"equity_cn": 0.5}, "text": "看多A股"})
+    assert "error" in conflict_text and "不能同时提供" in conflict_text["error"]
+
+    wrong_type = tools["apply_timing_views"].handler({"strategy_id": 123})
+    assert "error" in wrong_type and "必须是文本" in wrong_type["error"]
+
+    unknown = tools["apply_timing_views"].handler(
+        {"strategy_id": "does-not-exist"})
+    assert "error" in unknown and "未知择时策略" in unknown["error"]
+
+    rejected = next(r["id"] for r in synthetic_pack["strategies"]
+                    if not r["eligible"])
+    bad = tools["apply_timing_views"].handler({"strategy_id": rejected})
+    assert "error" in bad and "strict gates" in bad["error"]
+    assert ctx.timing_view.tilts == {"equity_cn": -0.25}
+
+    # An empty timing override must not suppress the stored view.
+    plan_out = tools["build_investment_plan"].handler({"timing": {}})
+    assert "error" not in plan_out, plan_out
+    assert plan_out["timing_applied"] == {"equity_cn": -0.25}
+    plan_blank = tools["build_investment_plan"].handler({"timing": ""})
+    assert "error" not in plan_blank, plan_blank
+    assert plan_blank["timing_applied"] == {"equity_cn": -0.25}

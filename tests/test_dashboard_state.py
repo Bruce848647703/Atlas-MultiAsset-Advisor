@@ -418,3 +418,58 @@ def test_timing_library_panel_and_playbook_flow(dashboard):
     assert not at.exception
     manual = at.session_state["atlas_result"]["plan"].timing
     assert manual and manual["equity_cn"] < 0 and manual["crypto"] > 0
+
+
+def test_timing_library_evaluation_is_lazy_when_disabled(dashboard, monkeypatch):
+    from invest_agent import timing_strategies as ts
+
+    calls = []
+    real_evaluate = ts.evaluate
+
+    def spy_evaluate(*args, **kwargs):
+        calls.append(kwargs.get("provider_name",
+                                args[0] if args else "synthetic"))
+        return real_evaluate(*args, **kwargs)
+
+    monkeypatch.setattr(ts, "evaluate", spy_evaluate)
+    at = dashboard
+    at.run()
+    assert not at.exception
+    assert calls == []
+    next(c for c in at.checkbox if c.key == "use_timing").check().run()
+    assert not at.exception
+    assert calls == ["synthetic"]
+
+
+def test_timing_playbook_resets_when_provider_has_no_qualified_rules(
+        dashboard, monkeypatch):
+    from invest_agent import timing_strategies as ts
+
+    synthetic_pack = ts.evaluate("synthetic")
+    empty_merged = {
+        "available": True, "provider": "merged",
+        "strategies": [], "n_strategies": len(ts.STRATEGIES),
+        "n_qualified": 0, "qualified_ids": [], "gates": dict(ts.GATES),
+    }
+
+    def fake_evaluate(provider_name="synthetic", *args, **kwargs):
+        return synthetic_pack if provider_name == "synthetic" else empty_merged
+
+    monkeypatch.setattr(ts, "evaluate", fake_evaluate)
+    at = dashboard
+    next(c for c in at.checkbox if c.key == "use_timing").check().run()
+    assert not at.exception
+    playbook = next(s for s in at.selectbox if s.key == "timing_playbook")
+    assert "Cross-Asset Momentum" in playbook.options
+    playbook.set_value("cross_asset_momentum").run()
+    assert not at.exception
+    assert at.session_state["timing_playbook_persist"] == "cross_asset_momentum"
+
+    provider = next(r for r in at.radio if r.key == "provider")
+    assert "merged" in provider.options
+    provider.set_value("merged").run()
+    assert not at.exception
+    playbook = next(s for s in at.selectbox if s.key == "timing_playbook")
+    assert playbook.options == ["None (manual view)"]
+    assert playbook.value == "none"
+    assert at.session_state["timing_playbook_persist"] == "none"

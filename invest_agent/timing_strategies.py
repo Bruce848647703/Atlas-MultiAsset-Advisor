@@ -626,13 +626,6 @@ def _latest_tilts(strategy: TimingStrategy, full_history: pd.DataFrame) -> Dict[
     return _finite_tilts(tilts or {})
 
 
-def _dampen_for_application(tilts: Dict[str, float]) -> Dict[str, float]:
-    peak = max((abs(v) for v in tilts.values()), default=0.0)
-    scale = 1.0 if peak <= PLAYBOOK_TILT_CAP else PLAYBOOK_TILT_CAP / peak
-    return {cls: float(np.clip(v * scale, -PLAYBOOK_TILT_CAP, PLAYBOOK_TILT_CAP))
-            for cls, v in tilts.items() if abs(v * scale) > 1e-4}
-
-
 def _check(key: str, passed: bool, value: float, threshold: float) -> Dict[str, Any]:
     return {"key": key, "pass": bool(passed),
             "value": round(float(value), 4), "threshold": round(float(threshold), 4)}
@@ -658,7 +651,7 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
                 "gates": dict(GATES), "strategies": [], "n_strategies": 0,
                 "n_qualified": 0}
 
-    baseline_raw, baseline_turn = _run_overlay(
+    baseline_raw, _ = _run_overlay(
         returns, lambda _h: dict(BASELINE_WEIGHTS), warmup, fee, band)
     oos = slice(warmup, T)
     baseline_ret = baseline_raw[oos]
@@ -759,7 +752,11 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
     def active_corr(a_id: str, b_id: str) -> float:
         key = tuple(sorted((a_id, b_id)))
         if key not in corr_cache:
-            corr_cache[key] = _corr(rets[a_id], rets[b_id])
+            # Gate is on *active* (strategy minus baseline) returns; using raw
+            # total returns would compare two portfolios that both hold the
+            # baseline and falsely inflate pairwise correlation toward 1.
+            corr_cache[key] = _corr(rets[a_id] - baseline_ret,
+                                    rets[b_id] - baseline_ret)
         return corr_cache[key]
 
     ordered = sorted(
@@ -774,7 +771,6 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
         if not row["performance_pass"]:
             row["diversity_pass"] = False
             row["duplicate_of"] = None
-            row["max_active_corr"] = 0.0
             row["eligible"] = False
             continue
         if admitted:
@@ -783,8 +779,6 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
             max_corr, nearest = max(corrs)
         else:
             max_corr, nearest = 0.0, None
-        row["max_active_corr"] = float(max_corr)
-        row["nearest_similar"] = nearest
         if admitted and max_corr > GATES["max_pairwise_corr"]:
             row["diversity_pass"] = False
             row["duplicate_of"] = nearest
@@ -795,6 +789,24 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
             row["duplicate_of"] = None
             row["eligible"] = True
             admitted.append(row)
+
+    # Diagnostics must reflect the *final* admitted set for every row. The
+    # admission loop only compares against rules admitted earlier, which would
+    # report the first admitted row as uncorrelated even when later admitted
+    # rules are similar to it.
+    admitted_ids = [r["strategy"].id for r in admitted]
+    for row in raw_rows:
+        sid = row["strategy"].id
+        peers = [other for other in admitted_ids if other != sid]
+        if peers:
+            max_corr, nearest = max(
+                (active_corr(sid, other), other) for other in peers)
+        else:
+            max_corr, nearest = 0.0, None
+        row["max_active_corr"] = float(max_corr)
+        row["nearest_similar"] = nearest
+        if row["performance_pass"] and not row["diversity_pass"]:
+            row["duplicate_of"] = nearest
 
     # order display list: eligible first (by Sharpe), then performance-pass
     # duplicates, then rejected (by Sharpe)
@@ -870,6 +882,7 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
         "warmup_months": int(warmup),
         "oos_months": oos_months,
         "cost": float(fee),
+        "band": float(band),
         "baseline": {
             "weights": dict(BASELINE_WEIGHTS),
             "metrics": {k: round(float(v), 4)
@@ -885,12 +898,24 @@ def _evaluate_cached(provider_name: str, n_months: int, warmup: int,
     }
 
 
+_GATES_SNAPSHOT: Optional[Tuple[Tuple[str, float], ...]] = None
+
+
+def _gates_fingerprint() -> Tuple[Tuple[str, float], ...]:
+    return tuple(sorted((str(k), float(v)) for k, v in GATES.items()))
+
+
 def evaluate(provider_name: str = "synthetic",
              n_months: int = DEFAULT_MONTHS,
              warmup: int = DEFAULT_WARMUP,
              fee: float = DEFAULT_FEE,
              band: float = DEFAULT_BAND) -> Dict[str, Any]:
     """Evaluate the whole library walk-forward and apply the strict gates."""
+    global _GATES_SNAPSHOT
+    fingerprint = _gates_fingerprint()
+    if fingerprint != _GATES_SNAPSHOT:
+        _evaluate_cached.cache_clear()
+        _GATES_SNAPSHOT = fingerprint
     return _evaluate_cached(str(provider_name), int(n_months), int(warmup),
                             float(fee), float(band))
 

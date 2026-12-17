@@ -32,7 +32,7 @@ from i18n import (  # noqa: E402
     note_label, objective_label, option_text, pick, question_text, regime_label, region_label,
     school_label, segment_label, source_label, stance_label, strategy_name,
     strategy_philosophy, t, theme_label, tier_label, timing_family, timing_gate_label,
-    timing_name, timing_philosophy, to_hant,
+    timing_name, timing_philosophy, timing_status, to_hant,
 )
 from invest_agent.agent import InvestAgent  # noqa: E402
 from invest_agent.factors import custom as custom_factors  # noqa: E402
@@ -557,9 +557,19 @@ with st.sidebar:
             value=bool(st.session_state.get("use_timing_persist", False)),
             key="use_timing")
         st.session_state["use_timing_persist"] = use_timing
-        _timing_pack = timing_strategies.evaluate(provider_name=provider)
+        # Evaluating the library can touch the network (merged provider); only
+        # do it when timing is enabled, or reuse a pack already computed for
+        # this provider in the current session.
+        _cached_timing_pack = st.session_state.get("atlas_timing_pack")
+        if use_timing:
+            _timing_pack = timing_strategies.evaluate(provider_name=provider)
+            st.session_state["atlas_timing_pack"] = _timing_pack
+        elif (isinstance(_cached_timing_pack, dict)
+              and _cached_timing_pack.get("provider") == provider):
+            _timing_pack = _cached_timing_pack
         _qualified_timing = [
-            r for r in (_timing_pack.get("strategies") or []) if r.get("eligible")]
+            r for r in ((_timing_pack or {}).get("strategies") or [])
+            if r.get("eligible")]
         _playbook_ids = ["none"] + [r["id"] for r in _qualified_timing]
         _saved_playbook = st.session_state.get("timing_playbook_persist", "none")
         if _saved_playbook not in _playbook_ids:
@@ -576,7 +586,9 @@ with st.sidebar:
             help=t("side.timing_playbook_help", lang),
             disabled=not use_timing, key="timing_playbook")
         st.session_state["timing_playbook_persist"] = timing_playbook
-        if not _qualified_timing:
+        if _timing_pack is None:
+            pass  # timing disabled and no cached evaluation yet
+        elif not _qualified_timing:
             st.caption(t("side.timing_playbook_none_qual", lang))
         elif timing_playbook != "none":
             _pb_row = next(r for r in _qualified_timing
@@ -1084,6 +1096,9 @@ if plan.menu:
 with st.expander(t("timinglib.title", lang)):
     st.caption(t("timinglib.intro", lang))
     _tp = _timing_pack
+    if _tp is None:
+        _tp = timing_strategies.evaluate(provider_name=provider)
+        st.session_state["atlas_timing_pack"] = _tp
     if not _tp or not _tp.get("available"):
         st.warning((_tp or {}).get("reason", "timing strategy evaluation unavailable"))
     else:
@@ -1091,7 +1106,7 @@ with st.expander(t("timinglib.title", lang)):
         st.caption(t("timinglib.baseline", lang,
                      oos=_tp.get("oos_months", 0),
                      warmup=_tp.get("warmup_months", 0),
-                     cost=_tp.get("cost", 0.0), band=0.02))
+                     cost=_tp.get("cost", 0.0), band=_tp.get("band", 0.02)))
         st.info(t("timinglib.summary", lang,
                   qualified=_tp.get("n_qualified", 0),
                   total=_tp.get("n_strategies", 0),
@@ -1102,12 +1117,7 @@ with st.expander(t("timinglib.title", lang)):
             st.warning(t("timinglib.none", lang))
         _tl_rows = []
         for _r in _tp["strategies"]:
-            if _r["eligible"]:
-                _status = t("timinglib.status_eligible", lang)
-            elif _r["qualified"] and not _r["diversity_pass"]:
-                _status = t("timinglib.status_duplicate", lang)
-            else:
-                _status = t("timinglib.status_rejected", lang)
+            _status = timing_status(_r, lang)
             _failed = ", ".join(timing_gate_label(g, lang)
                                 for g in (_r.get("failed_gates") or [])) or "—"
             _tl_rows.append({
@@ -1142,9 +1152,7 @@ with st.expander(t("timinglib.title", lang)):
             _fam_rows.append({
                 t("timinglib.col_family", lang): timing_family(_r, lang),
                 t("timinglib.col_strategy", lang): timing_name(_r, lang),
-                t("timinglib.col_status", lang): (
-                    t("timinglib.status_eligible", lang) if _r["eligible"]
-                    else t("timinglib.status_rejected", lang)),
+                t("timinglib.col_status", lang): timing_status(_r, lang),
                 t("timinglib.col_tilts", lang):
                     ", ".join(f"{class_label(c, lang)} {v:+.2f}"
                               for c, v in (_r.get("tilts") or {}).items()) or "—",
