@@ -4,7 +4,7 @@ from dashboard.i18n import (
     S, account_label, asset_type_label, base_category_label, cadence_label,
     class_label, index_label, note_label, objective_label, option_text,
     school_label, source_label, strategy_name, strategy_philosophy, t,
-    theme_label,
+    theme_label, timing_status,
 )
 from invest_agent.analysts import REGISTRY
 from invest_agent.risk_profiler import QUESTIONS
@@ -69,3 +69,16 @@ def test_strategy_philosophy_has_english():
     for s in STRATEGY_MENU:
         out = strategy_philosophy(s, "en")
         assert out and not CJK.search(out), s.id
+
+
+def test_timing_status_distinguishes_near_duplicates_and_rejections():
+    eligible = timing_status({"eligible": True, "qualified": True,
+                              "diversity_pass": True}, "en")
+    assert "Eligible" in eligible
+    duplicate = timing_status({"eligible": False, "qualified": True,
+                               "diversity_pass": False}, "en")
+    assert "Near-duplicate" in duplicate
+    assert "Rejected" not in duplicate
+    rejected = timing_status({"eligible": False, "qualified": False,
+                              "diversity_pass": False}, "en")
+    assert "Rejected" in rejected

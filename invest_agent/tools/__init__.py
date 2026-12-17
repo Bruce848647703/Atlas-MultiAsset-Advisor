@@ -167,7 +167,10 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
                 args.get("satellite_budget", 0.0) or 0.0,
                 "卫星仓位预算 satellite_budget", minimum=0.0, maximum=0.30)
             call_view = views_from_args(
-                args.get("timing"), provider_name=ctx.provider_name) or ctx.timing_view
+                args.get("timing"), provider_name=ctx.provider_name)
+            # An empty override (e.g. {}) must not wipe a previously stored view.
+            if call_view is None or call_view.is_empty():
+                call_view = ctx.timing_view
             provider = ctx.get_provider()
             plan = build_plan(
                 ctx.profile, provider,
@@ -237,8 +240,38 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
         The view is applied to the next build_investment_plan."""
         try:
             strategy_id = args.get("strategy_id")
-            raw = (strategy_id if strategy_id not in (None, "")
-                   else (args.get("views") if "views" in args else args.get("text")))
+            views = args.get("views")
+            text = args.get("text")
+
+            def _given(value: Any) -> bool:
+                if value is None:
+                    return False
+                if isinstance(value, str):
+                    return bool(value.strip())
+                if isinstance(value, dict):
+                    return bool(value)
+                return True
+
+            supplied = [
+                name for name, value in (
+                    ("strategy_id", strategy_id), ("views", views), ("text", text))
+                if _given(value)
+            ]
+            if len(supplied) > 1:
+                raise InputValidationError(
+                    "只能提供 strategy_id、views、text 中的一项，不能同时提供: "
+                    + ", ".join(supplied))
+            if supplied == ["strategy_id"]:
+                if not isinstance(strategy_id, str):
+                    raise InputValidationError(
+                        f"择时策略 strategy_id 必须是文本 (got {type(strategy_id).__name__})")
+                raw = f"strategy:{strategy_id.strip()}"
+            elif supplied == ["views"]:
+                raw = views
+            elif supplied == ["text"]:
+                raw = text
+            else:
+                raw = None
             view = views_from_args(raw, provider_name=ctx.provider_name)
             if args.get("conviction") is not None:
                 conviction = finite_number(args["conviction"], "conviction",
@@ -284,6 +317,9 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
                  "sharpe": s["metrics"]["sharpe"], "sharpe_uplift": s["uplift"]["sharpe"],
                  "t_stat": s["t_stat"], "dsr": s["dsr"],
                  "turnover_annual": s["turnover_annual"],
+                 "max_active_corr": s["max_active_corr"],
+                 "nearest_similar": s["nearest_similar"],
+                 "duplicate_of": s["duplicate_of"],
                  "tilts": s["tilts"]}
                 for s in pack["strategies"]
             ],

@@ -1318,6 +1318,14 @@ def timing_family(row: dict, lang: str) -> str:
         else pick(row.get("family_zh", ""), "", lang)
 
 
+def timing_status(row: dict, lang: str) -> str:
+    if row.get("eligible"):
+        return t("timinglib.status_eligible", lang)
+    if row.get("qualified") and not row.get("diversity_pass"):
+        return t("timinglib.status_duplicate", lang)
+    return t("timinglib.status_rejected", lang)
+
+
 def strategy_name(strategy, lang: str) -> str:
     return strategy.name_en if lang == "en" else pick(strategy.name_zh, strategy.name_zh, lang)
 
