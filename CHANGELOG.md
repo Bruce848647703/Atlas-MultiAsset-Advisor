@@ -3,6 +3,33 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [v0.1.10] — 2026-12-17
+
+### Fixed
+
+- Timing strategy diversity gate now correlates **active** returns (strategy
+  minus baseline) as documented, instead of raw total returns where shared
+  baseline exposure inflated correlations toward 1. Per-row `max_active_corr`
+  and `nearest_similar` diagnostics now reflect the final eligible set, so the
+  first admitted rule no longer reports zero correlation.
+- Agent timing tools reject conflicting `strategy_id` / `views` / `text`
+  inputs instead of silently prioritizing one, validate explicit strategy ids
+  as strategy references, and an empty `timing` override no longer suppresses a
+  previously stored timing view.
+- Dashboard timing library labels near-duplicate rules as near-duplicate in the
+  diversity table and evaluates provider data lazily, avoiding `merged`
+  network fetches while timing is disabled.
+- Timing gate changes invalidate the evaluation cache automatically;
+  `list_timing_strategies` includes correlation diagnostics and the library
+  panel reports the evaluated rebalance band.
+
+### Engineering
+
+- 339 offline tests including active-return correlation and per-row diversity
+  diagnostics, gate-cache invalidation, tool conflict/empty-override
+  regressions, lazy dashboard timing evaluation and provider-switch playbook
+  reset coverage.
+
 ## [v0.1.9] — 2026-12-17
 
 ### Added
