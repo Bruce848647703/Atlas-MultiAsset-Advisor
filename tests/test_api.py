@@ -123,3 +123,82 @@ def test_api_token_required(client, monkeypatch):
     ok = client.post("/api/v1/plan", json={},
                      headers={"Authorization": "Bearer secret"})
     assert ok.status_code == 200
+
+def test_timing_strategies_endpoint_covers_diverse_library_with_strict_gates(client):
+    r = client.get("/api/v1/timing/strategies", params={"provider": "synthetic"})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["available"] is True
+    assert data["provider"] == "synthetic"
+    assert data["n_strategies"] == len(data["strategies"]) >= 10
+    assert data["n_qualified"] == len(data["qualified_ids"])
+    assert data["n_qualified"] >= 1
+    assert any(not row["eligible"] for row in data["strategies"])
+    gates = data["gates"]
+    assert gates["min_oos_months"] >= 60
+    assert gates["min_sharpe_uplift"] >= 0.08
+    assert gates["min_calmar_ratio"] >= 1.15
+    assert gates["max_pairwise_corr"] <= 0.90
+    assert data["max_eligible_corr"] <= gates["max_pairwise_corr"] + 1e-6
+    families = {row["family"] for row in data["strategies"]}
+    assert len(families) >= 8
+    for row in data["strategies"]:
+        assert row["name_en"] and row["name_zh"]
+        assert row["philosophy_en"] and row["philosophy_zh"]
+        assert row["checks"]
+        if row["eligible"]:
+            assert row["failed_gates"] == []
+            assert row["uplift"]["sharpe"] >= gates["min_sharpe_uplift"] - 1e-6
+            assert row["dsr"] >= gates["min_dsr"] - 1e-6
+            assert row["turnover_annual"] <= gates["max_turnover_annual"] + 1e-6
+        else:
+            assert row["failed_gates"]
+    assert client.get("/api/v1/timing/strategies",
+                      params={"provider": "nope"}).status_code == 422
+
+
+def test_plan_endpoint_applies_only_qualified_timing_strategy(client):
+    library = client.get("/api/v1/timing/strategies").json()
+    eligible = library["qualified_ids"][0]
+    rejected = next(r["id"] for r in library["strategies"] if not r["eligible"])
+
+    ok = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing_strategy": eligible,
+    })
+    assert ok.status_code == 200, ok.text
+    timing = ok.json()["timing"]
+    assert timing
+    assert abs(sum(timing.values())) > 0
+    assert all(-0.45 - 1e-9 <= v <= 0.45 + 1e-9 for v in timing.values())
+
+    rejected_resp = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing_strategy": rejected,
+    })
+    assert rejected_resp.status_code == 422
+    assert "strict gates" in rejected_resp.json()["detail"]
+
+    unknown = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing_strategy": "strategy:nope",
+    })
+    assert unknown.status_code == 422
+
+    both = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing": {"equity_cn": 0.2},
+        "timing_strategy": eligible,
+    })
+    assert both.status_code == 422
+
+    empty = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing_strategy": "   ",
+    })
+    assert empty.status_code == 422

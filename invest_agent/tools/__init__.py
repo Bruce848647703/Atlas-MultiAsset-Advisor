@@ -166,7 +166,8 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
             satellite_budget = finite_number(
                 args.get("satellite_budget", 0.0) or 0.0,
                 "卫星仓位预算 satellite_budget", minimum=0.0, maximum=0.30)
-            call_view = views_from_args(args.get("timing")) or ctx.timing_view
+            call_view = views_from_args(
+                args.get("timing"), provider_name=ctx.provider_name) or ctx.timing_view
             provider = ctx.get_provider()
             plan = build_plan(
                 ctx.profile, provider,
@@ -192,7 +193,10 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
             "segment_insight": segment_insight(ctx.profile),
             "weights": {k: round(v, 4) for k, v in plan.weights.items()},
             "class_caps": plan.class_caps,
-            "expected": {k: round(v, 4) for k, v in plan.expected.items()},
+            "expected": {
+                k: (round(v, 4) if isinstance(v, (int, float)) else v)
+                for k, v in plan.expected.items()
+            },
             "backtest": {k: round(v, 4) for k, v in plan.backtest.items()},
             "benchmark": {k: round(v, 4) for k, v in (plan.bench_backtest or {}).items()},
             "projection_final": plan.projection[-1] if plan.projection else None,
@@ -228,10 +232,14 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
 
     def apply_timing_views(args: Dict[str, Any]) -> Dict[str, Any]:
         """Store a subjective market-timing view on the context. Accepts either
-        free text ("看空A股，看多加密") or a dict {class: tilt in [-1,1]}.
+        free text ("看空A股，看多加密"), a dict {class: tilt in [-1,1]}, or a
+        qualified timing-strategy id (see list_timing_strategies).
         The view is applied to the next build_investment_plan."""
         try:
-            view = views_from_args(args.get("views") if "views" in args else args.get("text"))
+            strategy_id = args.get("strategy_id")
+            raw = (strategy_id if strategy_id not in (None, "")
+                   else (args.get("views") if "views" in args else args.get("text")))
+            view = views_from_args(raw, provider_name=ctx.provider_name)
             if args.get("conviction") is not None:
                 conviction = finite_number(args["conviction"], "conviction",
                                            minimum=0.0, maximum=1.0)
@@ -252,6 +260,34 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
             "source": view.source,
             "notes": view.notes[:6],
             "hint": "观点已保存，将在下一次 build_investment_plan 注入预期收益。",
+        }
+
+    def list_timing_strategies(args: Dict[str, Any]) -> Dict[str, Any]:
+        """List the subjective timing strategy library with strict OOS gates."""
+        from .. import timing_strategies as _ts
+        pack = _ts.evaluate(provider_name=ctx.provider_name)
+        if not pack.get("available"):
+            return {"available": False, "reason": pack.get("reason", "unavailable"),
+                    "provider": ctx.provider_name}
+        return {
+            "available": True,
+            "provider": pack["provider"],
+            "baseline_sharpe": pack["baseline"]["metrics"]["sharpe"],
+            "n_strategies": pack["n_strategies"],
+            "n_qualified": pack["n_qualified"],
+            "qualified_ids": pack["qualified_ids"],
+            "gates": pack["gates"],
+            "strategies": [
+                {"id": s["id"], "name_zh": s["name_zh"], "name_en": s["name_en"],
+                 "family": s["family"], "eligible": s["eligible"],
+                 "qualified": s["qualified"], "failed_gates": s["failed_gates"],
+                 "sharpe": s["metrics"]["sharpe"], "sharpe_uplift": s["uplift"]["sharpe"],
+                 "t_stat": s["t_stat"], "dsr": s["dsr"],
+                 "turnover_annual": s["turnover_annual"],
+                 "tilts": s["tilts"]}
+                for s in pack["strategies"]
+            ],
+            "notice": "Only eligible strategies may be applied; rejected ones stay research-only.",
         }
 
     def get_macro_advice(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -690,10 +726,10 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
           {"n_months": {"type": "integer"}}, [], get_market_summary),
         T("build_investment_plan",
           "基于当前风险画像生成量化配置方案: 自动选择(或指定)策略，返回权重、预期收益、回测指标与目标投射。"
-          "可通过 timing 参数注入主观择时观点(文本或 {类别: 倾斜度[-1,1]})。",
+          "可通过 timing 参数注入主观择时观点(文本、{类别: 倾斜度[-1,1]} 或已合格择时策略 strategy:<id>)。",
           {"capital": {"type": "number"}, "monthly_contrib": {"type": "number"},
            "strategy_id": {"type": "string", "description": "可选; 指定策略(见 list_strategies)"},
-           "timing": {"description": "可选; 主观择时观点(文本或 {class: tilt})"},
+           "timing": {"description": "可选; 主观择时观点(文本、{class: tilt} 或 strategy:<id>)"},
            "satellite_strategy": {"type": "string",
                                  "description": "可选; Kairos 策略实验室中的策略名作为卫星仓位"},
            "satellite_budget": {"type": "number", "minimum": 0, "maximum": 0.3,
@@ -701,11 +737,17 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
           [], build_investment_plan),
         T("apply_timing_views",
           "保存投资者的主观择时观点(看多/看空某类资产)，注入下一次配置。"
-          "接受自由文本(如\"短期看空A股，看多加密\")或 {类别: 倾斜度} 字典(如 {\"equity_cn\":-0.5,\"crypto\":0.8})。"
+          "接受自由文本(如\"短期看空A股，看多加密\")、{类别: 倾斜度} 字典(如 {\"equity_cn\":-0.5,\"crypto\":0.8})，"
+          "或通过 strategy_id 指定择时策略库中已通过严格门槛的策略(见 list_timing_strategies)。"
           "倾斜度 -1=强烈看空, +1=强烈看多。",
-          {"views": {"description": "择时观点: 文本或 {class: tilt in [-1,1]}"},
+          {"views": {"description": "择时观点: 文本或 {class: tilt in [-1,1]} 或合格策略 id"},
+           "strategy_id": {"type": "string", "description": "可选; 已合格择时策略 id"},
            "conviction": {"type": "number", "description": "确信度 0-1, 默认0.5"}},
           [], apply_timing_views),
+        T("list_timing_strategies",
+          "列出主观择时策略库（趋势/跨资产动量/反转/波动率/回撤保护/宏观周期/滞胀对冲/久期/宽度等），"
+          "返回每个策略的严格样本外门槛检查、绩效、相关性与最新倾斜；仅 eligible=true 的策略可被应用。",
+          {}, [], list_timing_strategies),
         T("get_macro_advice",
           "获取大类资产配置建议: 结合真实动量/估值分位/新闻情绪/宏观研判，"
           "输出各类超配/标配/低配及理由，含权益内部风格/行业细分建议。",

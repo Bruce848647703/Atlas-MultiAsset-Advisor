@@ -127,3 +127,22 @@ def test_positive_only_view_keeps_diversification():
     assert others, "neutral classes should not all be wiped in non-focus mode"
 
 
+
+
+def test_focus_mode_stays_feasible_when_strategy_screens_out_cash():
+    """C4's only crypto strategy excludes 'defensive' assets (including the
+    money-market fund). A strong 'short A-shares / long crypto' view must still
+    produce a valid plan with cash as the residual safe sink."""
+    from invest_agent.agent import InvestAgent
+    ans = {i: 2 for i in range(9)}          # C4
+    res = InvestAgent().offline_plan(
+        ans, 800_000, timing="短期看空A股，看多加密", render_charts=False)
+    p = res["plan"]
+    assert p.timing == {"equity_cn": -1.0, "crypto": 1.0}
+    assert p.strategy.id == "aggressive_frontier"
+    cash = _expo(p, "cash")
+    crypto = _expo(p, "crypto")
+    assert cash > 0.5
+    assert 0 < crypto <= p.class_caps["crypto"] + 1e-6
+    assert _expo(p, "equity_cn") <= 1e-6
+    assert abs(sum(p.weights.values()) - 1.0) < 1e-6

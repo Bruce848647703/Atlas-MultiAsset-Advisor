@@ -159,8 +159,64 @@ S = {
                          "Express directional views: -1=strongly bearish, 0=neutral, +1=strongly bullish. "
                          "Applies to today's allocation only; historical backtests stay unchanged."),
     "side.timing_enable": ("启用主观择时", "Enable timing views"),
+    "side.timing_playbook": ("择时策略模板（严格门槛）", "Timing playbook (strict gates)"),
+    "side.timing_playbook_none": ("不使用（手动观点）", "None (manual view)"),
+    "side.timing_playbook_help": ("仅列出通过全部严格样本外门槛的策略；选中后优先于下方滑杆与文本。",
+                                  "Only strategies that clear every strict out-of-sample gate are listed; "
+                                  "the playbook takes precedence over the sliders and text below."),
+    "side.timing_playbook_meta": ("{family} · 夏普提升 {sharpe:+.2f} · t={t:.2f} · 年换手 {turn:.2f}x",
+                                  "{family} · Sharpe uplift {sharpe:+.2f} · t={t:.2f} · turnover {turn:.2f}x"),
+    "side.timing_playbook_none_qual": ("当前数据源无策略通过严格门槛（可继续手动择时）。",
+                                       "No strategy clears the strict gates on this data source "
+                                       "(manual views still work)."),
     "side.timing_text": ("或用一句话描述（优先）", "Or describe in one sentence (takes precedence)"),
     "side.timing_placeholder": ("例：短期看空 A 股，看多加密", "e.g. bearish A-shares short term, bullish crypto"),
+    "timinglib.title": ("择时策略库（严格样本外门槛）", "Timing strategy library (strict OOS gates)"),
+    "timinglib.intro": ("覆盖趋势、相对动量、均值回归、波动率体制、回撤保护、宏观周期、滞胀对冲、久期防御与市场宽度；"
+                        "所有策略均相对同一均衡基准做月度滚动样本外回测（含换手成本），通过全部严格门槛且与已入选策略低相关才可应用。",
+                        "Spans trend, relative momentum, mean reversion, volatility regime, drawdown guard, "
+                        "macro cycle, stagflation hedge, duration defense and breadth. Every rule is "
+                        "walk-forward tested net of turnover cost against one balanced baseline; only rules "
+                        "passing every strict gate and staying distinct from already-qualified rules may be applied."),
+    "timinglib.summary": ("{qualified}/{total} 通过严格门槛 · 基准夏普 {base:.2f} · 入选策略最大主动相关性 {corr:.2f}（上限 {cap:.2f}）",
+                          "{qualified}/{total} pass strict gates · baseline Sharpe {base:.2f} · "
+                          "max active correlation among eligible {corr:.2f} (cap {cap:.2f})"),
+    "timinglib.baseline": ("基准：A股 20% / 海外 20% / 债券 25% / 商品 12% / 混合 5% / 现金 18%；"
+                           "样本外 {oos} 个月（预热 {warmup} 个月，单边成本 {cost:.2%}，再平衡阈值 {band:.0%}）。",
+                           "Baseline: CN equity 20% / global equity 20% / bonds 25% / commodities 12% / "
+                           "hybrid 5% / cash 18%; {oos} OOS months (warmup {warmup} months, cost {cost:.2%} "
+                           "per turnover, rebalance band {band:.0%})."),
+    "timinglib.none": ("当前数据源下没有策略通过全部严格门槛；仍可使用左侧手动择时观点。",
+                       "No strategy clears every strict gate on this data source; manual timing views stay available."),
+    "timinglib.col_strategy": ("策略", "Strategy"),
+    "timinglib.col_family": ("类别", "Family"),
+    "timinglib.col_status": ("状态", "Status"),
+    "timinglib.col_sharpe": ("夏普", "Sharpe"),
+    "timinglib.col_uplift": ("夏普提升", "ΔSharpe"),
+    "timinglib.col_calmar": ("Calmar/基准", "Calmar/base"),
+    "timinglib.col_mdd": ("最大回撤", "Max DD"),
+    "timinglib.col_t": ("t 值", "t-stat"),
+    "timinglib.col_dsr": ("DSR", "DSR"),
+    "timinglib.col_turn": ("年换手", "Turnover"),
+    "timinglib.col_corr": ("最大相关性", "Max corr"),
+    "timinglib.col_tilts": ("当前倾斜", "Current tilts"),
+    "timinglib.col_failed": ("未通过门槛", "Failed gates"),
+    "timinglib.status_eligible": ("✅ 已合格", "✅ Eligible"),
+    "timinglib.status_duplicate": ("⚠️ 近似重复", "⚠️ Near-duplicate"),
+    "timinglib.status_rejected": ("❌ 未通过", "❌ Rejected"),
+    "timinglib.gates_title": ("严格门槛明细", "Strict gate thresholds"),
+    "timinglib.gates_body": ("样本外≥{min_oos}月；夏普提升≥{min_dsh:.2f}；Calmar≥基准×{min_calmar:.2f}；"
+                             "最大回撤不劣于基准；超额 t≥{min_t:.2f}；DSR≥{min_dsr:.2f}；年换手≤{max_turn:.1f}x；"
+                             "滚动 36 月正超额占比≥{min_roll:.0%}；前后半段均为正超额；主动收益相关性≤{max_corr:.2f}。",
+                             "OOS≥{min_oos}m; Sharpe uplift≥{min_dsh:.2f}; Calmar≥base×{min_calmar:.2f}; "
+                             "max drawdown no worse than baseline; excess t≥{min_t:.2f}; DSR≥{min_dsr:.2f}; "
+                             "annual turnover≤{max_turn:.1f}x; rolling-36m positive excess≥{min_roll:.0%}; "
+                             "positive excess in both halves; active-return correlation≤{max_corr:.2f}."),
+    "timinglib.tilts": ("当前倾斜：{tilts}", "Current tilts: {tilts}"),
+    "timinglib.research_note": ("未通过或近似重复的策略仅作研究展示，不能从界面、API 或代理应用。",
+                                "Rejected or near-duplicate strategies are research-only and cannot be "
+                                "applied from the UI, API or agent."),
+    "timinglib.diversity_title": ("内部多样性与类别覆盖", "Internal diversity & family coverage"),
     "side.menu": ("策略菜单", "Strategy menu"),
     "side.menu_strategy": ("策略", "Strategy"),
     "side.menu_philosophy": ("哲学", "Philosophy"),
@@ -1227,6 +1283,39 @@ def account_label(account_id: str, lang: str) -> str:
 
 def liquidity_label(key: str, lang: str) -> str:
     return pick(*_LIQUIDITY.get(key, (key, key)), lang)
+
+
+_TIMING_GATE = {
+    "oos_months": ("样本外月数", "OOS months"),
+    "sharpe_uplift": ("夏普提升", "Sharpe uplift"),
+    "calmar_ratio": ("Calmar 比率", "Calmar ratio"),
+    "mdd_ratio": ("最大回撤比", "Max drawdown ratio"),
+    "t_stat": ("超额 t 值", "Excess t-stat"),
+    "dsr": ("DSR", "DSR"),
+    "turnover_annual": ("年换手", "Annual turnover"),
+    "rolling_positive": ("滚动正超额占比", "Rolling positive excess"),
+    "positive_halves": ("正超额半段数", "Positive halves"),
+    "diversity": ("多样性相关性", "Diversity correlation"),
+}
+
+
+def timing_gate_label(key: str, lang: str) -> str:
+    return pick(*_TIMING_GATE.get(key, (key, key)), lang)
+
+
+def timing_name(row: dict, lang: str) -> str:
+    return row.get("name_en", row.get("id", "")) if lang == "en" \
+        else pick(row.get("name_zh", ""), "", lang)
+
+
+def timing_philosophy(row: dict, lang: str) -> str:
+    return row.get("philosophy_en", "") if lang == "en" \
+        else pick(row.get("philosophy_zh", ""), "", lang)
+
+
+def timing_family(row: dict, lang: str) -> str:
+    return row.get("family_en", row.get("family", "")) if lang == "en" \
+        else pick(row.get("family_zh", ""), "", lang)
 
 
 def strategy_name(strategy, lang: str) -> str:

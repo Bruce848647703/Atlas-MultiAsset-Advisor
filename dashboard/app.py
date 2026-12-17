@@ -31,7 +31,8 @@ from i18n import (  # noqa: E402
     cadence_label, class_label, divergence_label, index_label, liquidity_label,
     note_label, objective_label, option_text, pick, question_text, regime_label, region_label,
     school_label, segment_label, source_label, stance_label, strategy_name,
-    strategy_philosophy, t, theme_label, tier_label, to_hant,
+    strategy_philosophy, t, theme_label, tier_label, timing_family, timing_gate_label,
+    timing_name, timing_philosophy, to_hant,
 )
 from invest_agent.agent import InvestAgent  # noqa: E402
 from invest_agent.factors import custom as custom_factors  # noqa: E402
@@ -41,6 +42,7 @@ from invest_agent.integrations import kairos_ensemble as kairos_ens  # noqa: E40
 from invest_agent.integrations import kairos_strategies as kairos_lab  # noqa: E402
 from invest_agent.risk_profiler import QUESTIONS, profile_from_answers  # noqa: E402
 from invest_agent.strategy import STRATEGY_MENU, menu_for_tier  # noqa: E402
+from invest_agent import timing_strategies  # noqa: E402
 from invest_agent.validation import InputValidationError  # noqa: E402
 
 st.set_page_config(page_title="Atlas · Multi-Asset Advisor", layout="wide")
@@ -427,6 +429,7 @@ st.divider()
 # ----------------------------------------------------------------------
 # Sidebar: investor inputs
 # ----------------------------------------------------------------------
+_timing_pack = None
 with st.sidebar:
     st.header(t("side.inputs", lang))
     _theme_options = ["auto", "light", "dark"]
@@ -554,6 +557,41 @@ with st.sidebar:
             value=bool(st.session_state.get("use_timing_persist", False)),
             key="use_timing")
         st.session_state["use_timing_persist"] = use_timing
+        _timing_pack = timing_strategies.evaluate(provider_name=provider)
+        _qualified_timing = [
+            r for r in (_timing_pack.get("strategies") or []) if r.get("eligible")]
+        _playbook_ids = ["none"] + [r["id"] for r in _qualified_timing]
+        _saved_playbook = st.session_state.get("timing_playbook_persist", "none")
+        if _saved_playbook not in _playbook_ids:
+            _saved_playbook = "none"
+        if st.session_state.get("timing_playbook") not in _playbook_ids:
+            st.session_state["timing_playbook"] = "none"
+        timing_playbook = st.selectbox(
+            t("side.timing_playbook", lang), _playbook_ids,
+            index=_playbook_ids.index(_saved_playbook),
+            format_func=lambda x: (
+                t("side.timing_playbook_none", lang) if x == "none" else next(
+                    (timing_name(r, lang) for r in _qualified_timing
+                     if r["id"] == x), x)),
+            help=t("side.timing_playbook_help", lang),
+            disabled=not use_timing, key="timing_playbook")
+        st.session_state["timing_playbook_persist"] = timing_playbook
+        if not _qualified_timing:
+            st.caption(t("side.timing_playbook_none_qual", lang))
+        elif timing_playbook != "none":
+            _pb_row = next(r for r in _qualified_timing
+                           if r["id"] == timing_playbook)
+            st.caption(timing_philosophy(_pb_row, lang))
+            st.caption(t("side.timing_playbook_meta", lang,
+                         family=timing_family(_pb_row, lang),
+                         sharpe=_pb_row["uplift"]["sharpe"],
+                         t=_pb_row["t_stat"],
+                         turn=_pb_row["turnover_annual"]))
+            _tilt_txt = ", ".join(
+                f"{class_label(c, lang)} {v:+.2f}"
+                for c, v in (_pb_row.get("tilts") or {}).items())
+            st.caption(t("timinglib.tilts", lang, tilts=_tilt_txt or "—"))
+        _manual_timing_disabled = (not use_timing) or (timing_playbook != "none")
         _t_sliders = {}
         _t_saved = st.session_state.get("timing_sliders_persist", {})
         for _cls in ("equity_cn", "equity_global", "crypto", "commodity",
@@ -561,13 +599,13 @@ with st.sidebar:
             _t_sliders[_cls] = st.slider(
                 class_label(_cls, lang), -1.0, 1.0,
                 float(_t_saved.get(_cls, 0.0)), 0.25,
-                disabled=not use_timing, key=f"t_{_cls}")
+                disabled=_manual_timing_disabled, key=f"t_{_cls}")
         st.session_state["timing_sliders_persist"] = dict(_t_sliders)
         _timing_free = st.text_input(
             t("side.timing_text", lang),
             st.session_state.get("timing_free_persist", ""),
             placeholder=t("side.timing_placeholder", lang),
-            max_chars=500, disabled=not use_timing, key="timing_free")
+            max_chars=500, disabled=_manual_timing_disabled, key="timing_free")
         st.session_state["timing_free_persist"] = _timing_free
     with st.expander(t("side.menu", lang)):
         st.dataframe(
@@ -692,6 +730,7 @@ def _input_signature() -> str:
         "monthly_contrib": float(monthly_contrib),
         "timing": {
             "enabled": bool(use_timing),
+            "playbook": timing_playbook,
             "text": _timing_free,
             "sliders": {k: float(v) for k, v in _t_sliders.items()},
         },
@@ -711,7 +750,9 @@ if run:
     # assemble timing view: free text wins, else slider dict
     _timing_arg = None
     if use_timing:
-        if _timing_free.strip():
+        if timing_playbook != "none":
+            _timing_arg = f"strategy:{timing_playbook}"
+        elif _timing_free.strip():
             _timing_arg = _timing_free.strip()
         else:
             _nz = {c: v for c, v in _t_sliders.items() if abs(v) > 1e-9}
@@ -1039,6 +1080,76 @@ if plan.menu:
                 t("menu.col_mdd", lang): f"{r['max_drawdown']:.1%}",
             })
         st.dataframe(_rows, hide_index=True, use_container_width=True)
+
+with st.expander(t("timinglib.title", lang)):
+    st.caption(t("timinglib.intro", lang))
+    _tp = _timing_pack
+    if not _tp or not _tp.get("available"):
+        st.warning((_tp or {}).get("reason", "timing strategy evaluation unavailable"))
+    else:
+        _gates = _tp["gates"]
+        st.caption(t("timinglib.baseline", lang,
+                     oos=_tp.get("oos_months", 0),
+                     warmup=_tp.get("warmup_months", 0),
+                     cost=_tp.get("cost", 0.0), band=0.02))
+        st.info(t("timinglib.summary", lang,
+                  qualified=_tp.get("n_qualified", 0),
+                  total=_tp.get("n_strategies", 0),
+                  base=_tp["baseline"]["metrics"]["sharpe"],
+                  corr=_tp.get("max_eligible_corr", 0.0),
+                  cap=_gates["max_pairwise_corr"]))
+        if _tp.get("n_qualified", 0) == 0:
+            st.warning(t("timinglib.none", lang))
+        _tl_rows = []
+        for _r in _tp["strategies"]:
+            if _r["eligible"]:
+                _status = t("timinglib.status_eligible", lang)
+            elif _r["qualified"] and not _r["diversity_pass"]:
+                _status = t("timinglib.status_duplicate", lang)
+            else:
+                _status = t("timinglib.status_rejected", lang)
+            _failed = ", ".join(timing_gate_label(g, lang)
+                                for g in (_r.get("failed_gates") or [])) or "—"
+            _tl_rows.append({
+                t("timinglib.col_strategy", lang): timing_name(_r, lang),
+                t("timinglib.col_family", lang): timing_family(_r, lang),
+                t("timinglib.col_status", lang): _status,
+                t("timinglib.col_sharpe", lang): f"{_r['metrics']['sharpe']:.2f}",
+                t("timinglib.col_uplift", lang): f"{_r['uplift']['sharpe']:+.2f}",
+                t("timinglib.col_calmar", lang): f"{_r['uplift']['calmar_ratio']:.2f}x",
+                t("timinglib.col_mdd", lang): f"{_r['metrics']['max_drawdown']:.1%}",
+                t("timinglib.col_t", lang): f"{_r['t_stat']:+.2f}",
+                t("timinglib.col_dsr", lang): f"{_r['dsr']:.2f}",
+                t("timinglib.col_turn", lang): f"{_r['turnover_annual']:.2f}x",
+                t("timinglib.col_corr", lang): f"{_r['max_active_corr']:.2f}",
+                t("timinglib.col_failed", lang): _failed,
+            })
+        st.dataframe(_tl_rows, hide_index=True, use_container_width=True)
+        st.markdown(f"**{t('timinglib.gates_title', lang)}**")
+        st.caption(t("timinglib.gates_body", lang,
+                     min_oos=int(_gates["min_oos_months"]),
+                     min_dsh=_gates["min_sharpe_uplift"],
+                     min_calmar=_gates["min_calmar_ratio"],
+                     min_t=_gates["min_t_stat"],
+                     min_dsr=_gates["min_dsr"],
+                     max_turn=_gates["max_turnover_annual"],
+                     min_roll=_gates["min_rolling_positive"],
+                     max_corr=_gates["max_pairwise_corr"]))
+        st.caption(t("timinglib.research_note", lang))
+        st.markdown(f"**{t('timinglib.diversity_title', lang)}**")
+        _fam_rows = []
+        for _r in _tp["strategies"]:
+            _fam_rows.append({
+                t("timinglib.col_family", lang): timing_family(_r, lang),
+                t("timinglib.col_strategy", lang): timing_name(_r, lang),
+                t("timinglib.col_status", lang): (
+                    t("timinglib.status_eligible", lang) if _r["eligible"]
+                    else t("timinglib.status_rejected", lang)),
+                t("timinglib.col_tilts", lang):
+                    ", ".join(f"{class_label(c, lang)} {v:+.2f}"
+                              for c, v in (_r.get("tilts") or {}).items()) or "—",
+            })
+        st.dataframe(_fam_rows, hide_index=True, use_container_width=True)
 
 with st.expander(t("intel.title", lang)):
     if st.button(t("intel.fetch", lang)):

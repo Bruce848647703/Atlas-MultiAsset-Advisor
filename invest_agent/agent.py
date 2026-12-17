@@ -80,7 +80,7 @@ class InvestAgent:
         profile = profile_from_answers(answers, capital=capital, free_text=free_text,
                                        horizon_years=horizon_years)
         self.ctx.profile = profile
-        view = views_from_args(timing)
+        view = views_from_args(timing, provider_name=self.ctx.provider_name)
         plan = build_plan(profile, self.ctx.get_provider(),
                           monthly_contrib=monthly_contrib, strategy_id=strategy_id,
                           timing_view=view, satellite_strategy=satellite_strategy,

@@ -236,8 +236,9 @@ def build_strategy_weights(
     caps = _reconcile_caps(strategy.asset_filter, suit_masked)
 
     # 2b. strong timing views become hard constraints (exclude/concentrate/cash)
-    from .timing import rewrite_caps_with_timing
+    from .timing import has_strong_view, rewrite_caps_with_timing
     caps, timing_floors = rewrite_caps_with_timing(caps, suit_masked, timing_view)
+    strong_timing = has_strong_view(timing_view)
 
     if max(caps.values()) <= 0:
         raise ValueError(f"strategy '{strategy.id}' has no viable asset class "
@@ -252,7 +253,12 @@ def build_strategy_weights(
                 continue
             tags = set(a.meta.get("tags", []) or [])
             if tags & set(strategy.exclude_tags):
-                continue
+                # A strong timing view opens cash as the residual safe sink.
+                # Keep cash investable even when the strategy normally screens
+                # out defensive assets, otherwise focus mode can be infeasible
+                # (e.g. Aggressive Frontier excludes the money-market fund).
+                if not (strong_timing and a.asset_class == "cash"):
+                    continue
             keep.append(i)
         if not keep:
             raise ValueError(f"strategy '{strategy.id}' screens out all assets")
@@ -265,7 +271,16 @@ def build_strategy_weights(
     sub_mu = mu[keep]
     sub_cov = cov[np.ix_(keep, keep)]
     mw = np.asarray(max_weight, dtype=float)
-    mw_sub = float(mw) if mw.ndim == 0 else mw[keep]
+    if mw.ndim == 0:
+        mw_sub = np.full(len(keep), float(mw), dtype=float)
+    else:
+        mw_sub = np.asarray(mw[keep], dtype=float).copy()
+    if strong_timing and caps.get("cash", 0.0) > 0:
+        # Cash is the safe residual in focus mode and may exceed the normal
+        # single-asset cap (same exemption as the suitability cap check).
+        for j, i in enumerate(keep):
+            if asset_classes[i] == "cash":
+                mw_sub[j] = max(float(mw_sub[j]), 1.0)
 
     if strategy.objective == "max_sharpe":
         w_sub = optimize_max_sharpe(sub_mu, sub_cov, sub_classes, caps,

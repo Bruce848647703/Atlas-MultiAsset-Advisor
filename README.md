@@ -62,7 +62,7 @@ optimizer level, double-checked at the report level.
 
 Key principle: **the quant core is fully deterministic** (plans work with no LLM —
 easy to unit-test and generate training data). **The LLM is the conversational
-interface**, driving the core through **27 tools**:
+interface**, driving the core through **28 tools**:
 
 | Tool | Purpose |
 |---|---|
@@ -71,7 +71,8 @@ interface**, driving the core through **27 tools**:
 | `get_market_summary` | Historical performance summary of the asset pool |
 | `list_strategies` | Strategy menu (philosophy / objective / cadence / tiers) |
 | `build_investment_plan` | Auto-select or specify a strategy; produce the plan |
-| `apply_timing_views` | Save subjective timing views (text or {class: tilt}); injected into the next plan |
+| `apply_timing_views` | Save subjective timing views (text, {class: tilt}, or a qualified strategy id); injected into the next plan |
+| `list_timing_strategies` | Timing strategy library: strict OOS gate diagnostics, diversity checks, performance and current tilts |
 | `get_market_intel` | Latest financial news/flashes, topic-tagged (crypto/US/bonds/commodities/macro) |
 | `get_macro_advice` | Asset-class advice (over/neutral/under + style split; momentum/valuation/news/macro) |
 | `get_global_situation` | Global political-economic situation (real-time news + risk appetite + themes) |
@@ -225,7 +226,30 @@ Tool traffic is treated as untrusted in both directions:
   ① strategy-selection alignment ("bearish equities, seek safety" → rotates to a
   defensive strategy); ② tilt injected into expected returns before optimization.
   **Only affects the current allocation; historical backtests stay honest**; always
-  bounded by suitability caps. Timing sliders live in the sidebar.
+  bounded by suitability caps. Manual views (sliders or free text) live in the
+  sidebar and remain available even when no systematic playbook qualifies.
+- **Timing strategy library** (`timing_strategies.py`): 10 deterministic timing
+  playbooks spanning 9 families — trend following, cross-asset momentum, dual
+  momentum defense, short-term reversal, volatility regime, drawdown guard,
+  reflation rotation, stagflation hedge, duration defense and risk breadth.
+  Each rule uses only return history up to the decision month and is tested
+  monthly walk-forward, net of turnover cost, against a static balanced baseline
+  (CN equity 20% / global equity 20% / bonds 25% / commodities 12% / hybrid 5% /
+  cash 18%). Admission is deliberately strict; a rule must clear **all** gates:
+  - at least 60 out-of-sample months;
+  - Sharpe uplift ≥ 0.08, Calmar ≥ 1.15× baseline and max drawdown no worse
+    than baseline;
+  - excess-return t-stat ≥ 1.20 and Deflated Sharpe Ratio ≥ 0.90 across the
+    whole library;
+  - annual turnover ≤ 2.0×, positive rolling 36-month excess ≥ 60%, and
+    positive excess in both halves;
+  - active-return correlation ≤ 0.85 with every already-qualified rule
+    (near-duplicates are rejected for lack of internal diversity).
+  Only qualified rules can be applied (dashboard playbook selector, API
+  `timing_strategy`, agent tools); rejected or duplicate rules remain visible
+  as research with their failed gates. Applied playbook tilts are damped to
+  |tilt| ≤ 0.45 at conviction 0.75 so they cannot trigger strong-view focus
+  mode. Manual timing views are unaffected.
 
 ### Global Market Indices Board ★ (`global_indices.py`, always-on flagship)
 
@@ -613,7 +637,8 @@ Endpoints (interactive docs at `/docs`):
 |---|---|---|
 | GET | `/health` | liveness |
 | GET | `/api/v1/meta` | assets, strategies, questionnaire |
-| POST | `/api/v1/plan` | profile + weights + expected/backtest (+ optional report) |
+| GET | `/api/v1/timing/strategies` | timing strategy library with strict OOS gate diagnostics (optional `?provider=`) |
+| POST | `/api/v1/plan` | profile + weights + expected/backtest (+ optional report); optional `timing` or `timing_strategy` |
 | POST | `/api/v1/holdings` | X-Ray + drift for supplied holdings |
 | POST | `/api/v1/monte-carlo` | wealth paths + scenarios |
 | POST | `/api/v1/glide-path` | de-risking schedule + goal projection |
@@ -704,6 +729,7 @@ invest_agent/
   personas.py     # client segmentation & access gates
   strategy.py     # ★ strategy layer: 6 strategies / screening / objective / cadence
   timing.py       # ★ subjective timing: text extraction / tilt injection / focus mode
+  timing_strategies.py # ★ timing strategy library: 9 signal families + strict OOS gates
   requirement.py  # ★ requirement understanding: risk+timing+interests+horizon
   geopolitics.py  # ★ global situation: real-time news + risk appetite + trend call
   macro_advice.py # ★ asset-class advice: momentum+valuation+news+macro
@@ -723,7 +749,7 @@ invest_agent/
                   #   backtest(walk-forward) / tactical(momentum+trend gate) /
                   #   rebalance(target-vs-current drift monitor) / glide_path
   data/           # base / synthetic / akshare / kairos / universe (26 assets)
-  tools/          # 27 tools exposed to the LLM
+  tools/          # 28 tools exposed to the LLM
   charts.py, report.py, cli.py, export.py, compare.py, brief.py
 config/           # assets.yaml, stock_universe.yaml, risk_profiles.yaml, agent.yaml
 integrations/kairos_strategies.py  # ★ 106-strategy lab / cached leaderboard
