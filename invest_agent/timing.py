@@ -117,12 +117,32 @@ def apply_timing_views(
     return tilted
 
 
-def views_from_args(views_arg) -> Optional[TimingView]:
-    """Build a TimingView from a tool argument: either a dict of class->tilt
-    or a free-text string."""
+def views_from_args(views_arg, provider_name: Optional[str] = None) -> Optional[TimingView]:
+    """Build a TimingView from a tool argument: a dict of class->tilt, a
+    free-text string, or a qualified timing-strategy reference
+    (``strategy:<id>`` / exact id / English or Chinese strategy name).
+
+    Strategy references are resolved only when they pass the strict gates in
+    :mod:`invest_agent.timing_strategies`; a rejected strategy raises
+    InputValidationError rather than silently falling back to text parsing.
+    """
     if views_arg is None:
         return None
     if isinstance(views_arg, str):
+        from . import timing_strategies
+
+        ref = views_arg.strip()
+        strategy = timing_strategies.find_strategy(ref)
+        if strategy is not None:
+            try:
+                return timing_strategies.view_for(
+                    strategy.id, provider_name=provider_name or "synthetic")
+            except ValueError as exc:
+                raise InputValidationError(str(exc)) from exc
+        if ref.lower().startswith("strategy:"):
+            raise InputValidationError(
+                f"未知择时策略 '{ref}'；可选: "
+                f"{', '.join(s.id for s in timing_strategies.STRATEGIES)}")
         return extract_timing_views(views_arg)
     if isinstance(views_arg, dict):
         valid_classes = {"cash", "fixed_income", "hybrid", "commodity",

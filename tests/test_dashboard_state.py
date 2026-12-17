@@ -377,3 +377,44 @@ def test_stale_plan_blocks_final_advice_and_council(dashboard):
     assert not at.exception
     assert "atlas_council" not in at.session_state
     assert any("regenerate the plan" in e.value for e in at.error)
+
+def test_timing_library_panel_and_playbook_flow(dashboard):
+    at = dashboard
+    timing_box = next(c for c in at.checkbox if c.key == "use_timing")
+    timing_box.check().run()
+    assert not at.exception
+    playbook = next(s for s in at.selectbox if s.key == "timing_playbook")
+    assert "Cross-Asset Momentum" in playbook.options
+    assert not any("Trend Following" in o for o in playbook.options)
+
+    playbook.set_value("cross_asset_momentum").run()
+    assert not at.exception
+    assert at.session_state["timing_playbook_persist"] == "cross_asset_momentum"
+    # Playbook takes precedence: manual sliders/text are disabled, not merged.
+    assert all(s.disabled for s in at.slider if s.key and s.key.startswith("t_"))
+    free = next(t for t in at.text_input if t.key == "timing_free")
+    assert free.disabled
+
+    _button(at, "Generate plan").click().run()
+    assert not at.exception
+    res = at.session_state["atlas_result"]
+    assert res["plan"].timing
+    assert all(abs(v) <= 0.45 + 1e-9 for v in res["plan"].timing.values())
+    assert '"playbook": "cross_asset_momentum"' in res["_signature"]
+
+    # Library panel renders with the strict-gate summary once a plan exists.
+    summaries = [i.value for i in at.info if "strict gates" in i.value]
+    assert summaries and "baseline Sharpe" in summaries[0]
+    assert any("Timing strategy library" in e.label for e in at.expander)
+
+    # Switching back to manual re-enables the controls and applies manual views.
+    playbook = next(s for s in at.selectbox if s.key == "timing_playbook")
+    playbook.set_value("none").run()
+    assert not at.exception
+    assert not any(s.disabled for s in at.slider if s.key and s.key.startswith("t_"))
+    next(t for t in at.text_input if t.key == "timing_free").set_value(
+        "短期看空A股，看多加密").run()
+    _button(at, "Generate plan").click().run()
+    assert not at.exception
+    manual = at.session_state["atlas_result"]["plan"].timing
+    assert manual and manual["equity_cn"] < 0 and manual["crypto"] > 0

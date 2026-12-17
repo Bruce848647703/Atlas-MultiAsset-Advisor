@@ -3,6 +3,46 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [Unreleased]
+
+### Added
+
+- Subjective timing strategy library (`timing_strategies.py`) with 10 rules
+  across 9 signal families (trend, relative momentum, mean reversion,
+  volatility regime, drawdown control, macro cycle, tail hedge, defensive,
+  breadth), evaluated walk-forward against a shared balanced baseline.
+- Strict admission gates: ≥60 OOS months, Sharpe uplift ≥0.08, Calmar
+  ≥1.15× baseline, max drawdown no worse than baseline, excess t ≥1.20,
+  DSR ≥0.90 over 10 trials, turnover ≤2.0×/yr, positive rolling-36m excess
+  ≥60%, positive excess in both halves, and active-return correlation ≤0.85
+  against already-qualified rules for internal diversity.
+- Dashboard sidebar timing playbook selector (qualified rules only) and a
+  timing strategy library panel showing gate diagnostics, diversity and
+  current tilts; `GET /api/v1/timing/strategies` and `timing_strategy` on
+  `POST /api/v1/plan`; agent tools `list_timing_strategies` and
+  `apply_timing_views(strategy_id=...)`.
+
+### Changed
+
+- Only qualified timing strategies may be applied; rejected or near-duplicate
+  rules stay research-only with their failed gates attached. Applied playbook
+  views are damped to |tilt| ≤0.45 (conviction 0.75). Manual timing views and
+  sliders remain available when no rule qualifies.
+
+### Fixed
+
+- Strong timing focus mode stays feasible when the selected strategy screens
+  out defensive assets (e.g. C4 Aggressive Frontier with a strong
+  long-crypto/short-A-share view): cash remains investable as the residual
+  safe sink and is exempt from the normal single-asset cap.
+- The agent `build_investment_plan` tool no longer crashes while rounding the
+  string `objective` field in expected statistics.
+
+### Engineering
+
+- 333 offline tests including timing-strategy library gate/diversity checks,
+  API and dashboard flows, and regression tests for the fixes above.
+
 ## [v0.1.8] — 2026-12-14
 
 ### Fixed

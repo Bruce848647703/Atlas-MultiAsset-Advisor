@@ -41,6 +41,29 @@ selection.
 strategy menu. The report shows both the strategy and its benchmark; historical
 metrics are not modified by current subjective timing views.
 
+## Timing strategy library
+
+`invest_agent/timing_strategies.py` defines deterministic timing playbooks across
+nine signal families (trend, relative momentum, mean reversion, volatility
+regime, drawdown control, macro cycle, tail hedge, defensive, breadth) and scores
+them against one static balanced baseline:
+
+- baseline: CN equity 20% / global equity 20% / bonds 25% / commodities 12% /
+  hybrid 5% / cash 18%;
+- monthly walk-forward, 24-month warmup, 120-month history, 0.1% cost per unit
+  turnover, 2% rebalance band;
+- signals receive only rows strictly before the decision month, so the
+  evaluation is no-lookahead;
+- a rule is eligible only if it clears every strict gate (OOS length, Sharpe
+  uplift, Calmar, drawdown, excess t-stat, Deflated Sharpe Ratio, turnover,
+  rolling positive excess, both halves positive, and active-return correlation
+  against already-qualified rules).
+
+Rejected and near-duplicate rules remain visible as research but cannot be
+applied from the dashboard, API or agent tools. Applied playbook tilts are
+damped to |tilt| ≤ 0.45 and conviction 0.75, keeping them below the strong-view
+focus-mode threshold. Manual subjective timing views are unchanged.
+
 ## Rebalance and drift monitor
 
 `invest_agent/portfolio/rebalance.py` compares a target plan with the current

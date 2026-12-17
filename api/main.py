@@ -32,6 +32,7 @@ from invest_agent.equity import satellite as stock_satellite
 from invest_agent.portfolio import glide_path, holdings, monte_carlo
 from invest_agent.risk_profiler import QUESTIONS
 from invest_agent.strategy import STRATEGY_MENU
+from invest_agent import timing_strategies
 from invest_agent.validation import InputValidationError
 
 app = FastAPI(
@@ -58,6 +59,7 @@ class PlanRequest(BaseModel):
     strategy: str = "auto"
     provider: Literal["synthetic", "merged", "kairos"] = "synthetic"
     timing: Optional[Union[str, Dict[str, float]]] = None
+    timing_strategy: Optional[str] = None
     satellite: Optional[str] = None
     satellite_budget: float = Field(0.0, ge=0.0, le=0.20)
     lang: Literal["en", "zh"] = "en"
@@ -133,6 +135,14 @@ def _num_dict(data: Dict[str, Any]) -> Dict[str, float]:
 
 def _build(req: PlanRequest):
     try:
+        if req.timing is not None and req.timing_strategy is not None:
+            raise ValueError("specify either timing or timing_strategy, not both")
+        timing_arg = req.timing
+        if req.timing_strategy is not None:
+            strategy_id = req.timing_strategy.strip()
+            if not strategy_id:
+                raise ValueError("timing_strategy must not be empty")
+            timing_arg = f"strategy:{strategy_id}"
         agent = InvestAgent(provider_name=req.provider)
         return agent.offline_plan(
             {int(k): int(v) for k, v in req.answers.items()},
@@ -141,7 +151,7 @@ def _build(req: PlanRequest):
             monthly_contrib=req.monthly_contrib,
             horizon_years=req.horizon_years,
             strategy_id=None if req.strategy == "auto" else req.strategy,
-            timing=req.timing,
+            timing=timing_arg,
             satellite_strategy=req.satellite,
             satellite_budget=req.satellite_budget,
             lang=req.lang,
@@ -221,6 +231,12 @@ def meta() -> Dict[str, Any]:
             for i, q in enumerate(QUESTIONS)
         ],
     }
+
+
+@app.get("/api/v1/timing/strategies", dependencies=[Depends(require_token)])
+def timing_strategies_endpoint(
+        provider: Literal["synthetic", "merged", "kairos"] = "synthetic") -> Dict[str, Any]:
+    return timing_strategies.evaluate(provider_name=provider)
 
 
 @app.post("/api/v1/plan", dependencies=[Depends(require_token)])
