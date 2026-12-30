@@ -63,6 +63,7 @@ class Plan:
     kairos_risk: Dict[str, object] = field(default_factory=dict)  # optional Kairos overlay
     satellite: Optional[Dict[str, object]] = None  # optional Kairos strategy sleeve
     notes: List[str] = field(default_factory=list)
+    view_model: str = "tilt"                       # tilt | black_litterman
 
     @property
     def weight_vector(self) -> np.ndarray:
@@ -181,7 +182,11 @@ def build_plan(
     timing_view=None,
     satellite_strategy: Optional[str] = None,
     satellite_budget: float = 0.0,
+    view_model: str = "tilt",
 ) -> Plan:
+    from .timing import apply_view_model, normalize_view_model
+
+    view_model = normalize_view_model(view_model)
     cfg = get_config()
     finite_number(profile.capital, "可投资本金 capital", minimum=1.0,
                   maximum=1e12)
@@ -293,10 +298,13 @@ def build_plan(
     # 5. today's allocation = the strategy's latest decision, with any
     #    subjective market-timing view injected (walk-forward history stays clean).
     builder = make_weight_builder(strategy, universe, classes, prior_monthly,
-                                  eff_caps, timing_view=timing_view)
+                                  eff_caps, timing_view=timing_view,
+                                  view_model=view_model)
     w = builder(returns)
     if w is None:
-        w = build_strategy_weights(strategy, mu, cov, classes, eff_caps,
+        mu_w, cov_w = apply_view_model(mu, cov, classes, timing_view,
+                                       view_model=view_model)
+        w = build_strategy_weights(strategy, mu_w, cov_w, classes, eff_caps,
                                    max_weight=0.65, assets=universe,
                                    timing_view=timing_view)
 
@@ -349,9 +357,8 @@ def build_plan(
     mu = expected_returns_tactical(returns.values, prior_monthly, delta=0.6,
                                    kappa=kappa_display)
     if timing_view is not None and not timing_view.is_empty():
-        from .timing import apply_timing_views
-        vol_diag = np.sqrt(np.diag(cov))
-        mu = apply_timing_views(mu, vol_diag, classes, timing_view)
+        mu, cov = apply_view_model(mu, cov, classes, timing_view,
+                                   view_model=view_model)
     port_mu_m = float(w @ mu)
     port_vol_m = float(np.sqrt(max(w @ cov @ w, 0.0)))
     expected = {
@@ -407,6 +414,7 @@ def build_plan(
         satellite=satellite_info,
         timing=(dict(timing_view.tilts) if timing_view is not None
                 and not timing_view.is_empty() else None),
+        view_model=view_model,
     )
 
     # suitability gate: never violated, by construction — verify anyway.
@@ -428,4 +436,6 @@ def build_plan(
     if plan.timing:
         plan.notes.append("subjective timing: " +
                           ", ".join(f"{c}{'+' if v>0 else ''}{v:.2f}" for c, v in plan.timing.items()))
+        if view_model != "tilt":
+            plan.notes.append(f"view model: {view_model}")
     return plan

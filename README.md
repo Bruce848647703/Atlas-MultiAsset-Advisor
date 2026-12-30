@@ -70,8 +70,8 @@ interface**, driving the core through **28 tools**:
 | `assess_risk_profile` | Survey answers / verbatim → suitability tier + class caps |
 | `get_market_summary` | Historical performance summary of the asset pool |
 | `list_strategies` | Strategy menu (philosophy / objective / cadence / tiers) |
-| `build_investment_plan` | Auto-select or specify a strategy; produce the plan |
-| `apply_timing_views` | Save subjective timing views (text, {class: tilt}, or a qualified strategy id); injected into the next plan |
+| `build_investment_plan` | Auto-select or specify a strategy; produce the plan (`view_model`: `tilt` or `black_litterman`) |
+| `apply_timing_views` | Save subjective timing views (text, {class: tilt}, or a qualified strategy id) and optionally the view-injection model; injected into the next plan |
 | `list_timing_strategies` | Timing strategy library: strict OOS gate diagnostics, diversity checks, performance and current tilts |
 | `get_market_intel` | Latest financial news/flashes, topic-tagged (crypto/US/bonds/commodities/macro) |
 | `get_macro_advice` | Asset-class advice (over/neutral/under + style split; momentum/valuation/news/macro) |
@@ -228,6 +228,20 @@ Tool traffic is treated as untrusted in both directions:
   **Only affects the current allocation; historical backtests stay honest**; always
   bounded by suitability caps. Manual views (sliders or free text) live in the
   sidebar and remain available even when no systematic playbook qualifies.
+- **Black-Litterman view injection** (`portfolio/black_litterman.py`): the default
+  `tilt` model shifts expected returns heuristically by volatility; the opt-in
+  `black_litterman` model treats each class tilt as an uncertain view on the
+  equal-weight class portfolio. It computes the posterior mean and covariance
+  `μ_BL = Π + τΣPᵀ(PτΣPᵀ + Ω)⁻¹(Q − PΠ)`, `Σ_BL = Σ + τΣ − τΣPᵀ(…)⁻¹PτΣ`,
+  with `Ω = diag(PτΣPᵀ)·(1−c)/c` from view confidence `c` (the conviction).
+  Single-asset views reproduce the heuristic shift exactly, while correlated
+  assets and classes receive correlation-aware spillovers and the optimizer /
+  ex-ante statistics use the posterior covariance. Select it in the dashboard
+  timing panel, with API `"view_model": "black_litterman"` (or CLI
+  `--view-model black_litterman`), or via the agent tools. The prior is the
+  shrunk tactical expected-return vector; `equilibrium_returns` also exposes
+  reverse-optimized Π = δΣw for callers. Strong-view focus-mode cap rules and
+  historical walk-forward backtests are unchanged.
 - **Timing strategy library** (`timing_strategies.py`): 10 deterministic timing
   playbooks spanning 9 families — trend following, cross-asset momentum, dual
   momentum defense, short-term reversal, volatility regime, drawdown guard,
@@ -638,7 +652,7 @@ Endpoints (interactive docs at `/docs`):
 | GET | `/health` | liveness |
 | GET | `/api/v1/meta` | assets, strategies, questionnaire |
 | GET | `/api/v1/timing/strategies` | timing strategy library with strict OOS gate diagnostics (optional `?provider=`) |
-| POST | `/api/v1/plan` | profile + weights + expected/backtest (+ optional report); optional `timing` or `timing_strategy` |
+| POST | `/api/v1/plan` | profile + weights + expected/backtest (+ optional report); optional `timing` or `timing_strategy`, and `view_model` (`tilt`/`black_litterman`) |
 | POST | `/api/v1/holdings` | X-Ray + drift for supplied holdings |
 | POST | `/api/v1/monte-carlo` | wealth paths + scenarios |
 | POST | `/api/v1/glide-path` | de-risking schedule + goal projection |
@@ -746,8 +760,9 @@ invest_agent/
   equity/         # ★ A-share research pool / price-volume + fundamentals screen
   advisor.py      # strategy-driven allocation pipeline
   portfolio/      # metrics / optimizer(MV+maxSharpe+minVol+riskParity) /
-                  #   backtest(walk-forward) / tactical(momentum+trend gate) /
-                  #   rebalance(target-vs-current drift monitor) / glide_path
+                  #   black_litterman(view posterior) / backtest(walk-forward) /
+                  #   tactical(momentum+trend gate) / rebalance(drift monitor) /
+                  #   glide_path
   data/           # base / synthetic / akshare / kairos / universe (26 assets)
   tools/          # 28 tools exposed to the LLM
   charts.py, report.py, cli.py, export.py, compare.py, brief.py
@@ -763,7 +778,7 @@ docs/               # architecture, portfolio math, factors, operations and test
 training/         # README / generate_sft_data.py / build_real_dataset.py /
                   # eval/(compliance + requirement benchmark) / finetune/
 examples/factor_library_sample/  # factor-library sample (full lib: ATLAS_FACTOR_DIR)
-tests/            # 320 tests (offline, synthetic provider)
+tests/            # 354 tests (offline, synthetic provider)
 .streamlit/config.toml + dashboard/style.py  # dark tech / light theme system
 dashboard/i18n.py  # zh-Hans / en / zh-Hant UI catalog + entity labels
 .github/workflows/ci.yml  # GitHub Actions: lint + tests (3.10/3.12/3.13) + gates
@@ -841,11 +856,11 @@ docker compose up -d --build
 Tagged releases publish a multi-arch image to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.10
+docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.11
 
 docker run --rm -p 127.0.0.1:8501:8501 \
   -e ATLAS_ACCESS_TOKEN='choose-a-long-random-secret' \
-  ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.10
+  ghcr.io/bruce848647703/atlas-multiasset-advisor:v0.1.11
 
 # or track the latest release
 docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:latest
@@ -853,7 +868,7 @@ docker pull ghcr.io/bruce848647703/atlas-multiasset-advisor:latest
 
 - Releases: <https://github.com/Bruce848647703/Atlas-MultiAsset-Advisor/releases>
 - Release notes / version history: [`CHANGELOG.md`](CHANGELOG.md)
-- Tags are the release trigger: `git tag v0.1.10 && git push origin v0.1.10`
+- Tags are the release trigger: `git tag v0.1.11 && git push origin v0.1.11`
   runs tests, builds `linux/amd64 + linux/arm64`, pushes the image and creates
   the GitHub Release with generated notes.
 - The first GHCR package may need its visibility changed to **Public** in
@@ -918,7 +933,7 @@ deployment — this project is read-only market data, keep it that way.
 ## 9. Roadmap
 
 - [ ] Real crypto/futures data sources (ccxt / CTP quotes)
-- [ ] Black-Litterman view injection (LLM report reading → view vector)
+- [x] Black-Litterman view injection (class views → posterior mean/covariance)
 - [x] Rebalance alerts & drift monitoring (weight-based monitor + CLI)
 - [ ] Monte-Carlo stress tests & scenario charts
 - [ ] Multilingual reports; mobile layout
@@ -930,3 +945,5 @@ deployment — this project is read-only market data, keep it that way.
 3. Maillard, S., Roncalli, T., & Teïletche, J. (2010). *The Properties of Equally Weighted Risk Contribution Portfolios*.
 4. Bailey, D. H., & López de Prado, M. (2014). *The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting, and Non-Normality*. Journal of Portfolio Management.
 5. *Measures for the Administration of the Suitability of Securities and Futures Investors* (C1–C5 tiering convention).
+6. Black, F., & Litterman, R. (1992). *Global Portfolio Optimization*. Financial Analysts Journal.
+7. He, G., & Litterman, R. (1999). *The Intuition Behind Black-Litterman Model Portfolios*. Goldman Sachs.

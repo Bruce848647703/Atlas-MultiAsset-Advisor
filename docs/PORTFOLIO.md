@@ -41,6 +41,41 @@ selection.
 strategy menu. The report shows both the strategy and its benchmark; historical
 metrics are not modified by current subjective timing views.
 
+## Black-Litterman view injection
+
+`invest_agent/portfolio/black_litterman.py` turns subjective views into a
+posterior mean and covariance before optimization:
+
+```text
+prior mean      Π = shrunk tactical expected returns (or equilibrium_returns: δΣw)
+view model      P μ = Q + ε,   ε ~ N(0, Ω)
+posterior mean  μ_BL = Π + τΣPᵀ(PτΣPᵀ + Ω)⁻¹(Q − PΠ)
+posterior cov   Σ_BL = Σ + τΣ − τΣPᵀ(PτΣPᵀ + Ω)⁻¹PτΣ
+```
+
+- `black_litterman_posterior(prior, cov, P, Q, tau=0.05, omega=None, confidence=0.5)`
+  is the general engine; `omega` can be supplied explicitly or derived from
+  per-view `confidence` with the He-Litterman rule `Ω = diag(PτΣPᵀ)·(1−c)/c`.
+  Confidence `0` views are ignored; `tau` must be positive.
+- `class_view_matrix(asset_classes, tilts)` creates one equal-weight class
+  portfolio per non-zero class tilt. `black_litterman_from_view` sets
+  `Q = PΠ + tilt · 2 · σ_view`; a tilt of ±1 is a ±2-monthly-vol move and
+  `conviction` is the view confidence. For a single-asset view this matches
+  the legacy heuristic shift `conviction · Δ`; multi-asset classes and
+  correlated assets receive correlation-aware spillovers and the posterior
+  covariance is used by the optimizer and ex-ante statistics.
+- `apply_view_model(mu, cov, classes, view, view_model="tilt"|"black_litterman")`
+  is the pipeline hook. `tilt` is the legacy volatility-scaled shift and the
+  default everywhere, so existing plans and backtests are unchanged. With no
+  view both models are a no-op.
+- Selection: dashboard timing panel, API `"view_model": "black_litterman"`,
+  CLI `--view-model black_litterman`, agent tools (`build_investment_plan` /
+  `apply_timing_views`), and `InvestAgent.offline_plan(..., view_model=...)`.
+  The choice is recorded on `Plan.view_model`, in API payloads and snapshots.
+- Strong-view focus-mode cap rewrites still happen before optimization, so a
+  Black-Litterman posterior can never escape suitability caps. Historical
+  walk-forward backtests always run without the current view.
+
 ## Timing strategy library
 
 `invest_agent/timing_strategies.py` defines deterministic timing playbooks across

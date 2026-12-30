@@ -64,11 +64,14 @@ class InvestAgent:
                      satellite_strategy: Optional[str] = None,
                      satellite_budget: float = 0.0,
                      lang: str = "zh",
-                     render_charts: bool = True):
+                     render_charts: bool = True,
+                     view_model: str = "tilt"):
         """Deterministic end-to-end plan without the LLM.
 
         `timing` accepts either a free-text view ("看空A股，看多加密") or a
         dict {class: tilt in [-1,1]} for subjective market timing.
+        ``view_model`` selects how views are injected: ``tilt`` (legacy
+        volatility-scaled shift, default) or ``black_litterman`` (posterior).
         """
         from .advisor import build_plan
         from .personas import segment_insight
@@ -84,7 +87,7 @@ class InvestAgent:
         plan = build_plan(profile, self.ctx.get_provider(),
                           monthly_contrib=monthly_contrib, strategy_id=strategy_id,
                           timing_view=view, satellite_strategy=satellite_strategy,
-                          satellite_budget=satellite_budget)
+                          satellite_budget=satellite_budget, view_model=view_model)
         self.ctx.plan = plan
         charts = render_all(plan, self.ctx.output_dir) if render_charts else {}
         report = build_report(plan, charts, lang=lang)

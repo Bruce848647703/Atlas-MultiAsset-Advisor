@@ -159,6 +159,16 @@ S = {
                          "Express directional views: -1=strongly bearish, 0=neutral, +1=strongly bullish. "
                          "Applies to today's allocation only; historical backtests stay unchanged."),
     "side.timing_enable": ("启用主观择时", "Enable timing views"),
+    "side.view_model": ("观点注入模型", "View injection model"),
+    "side.view_model_tilt": ("启发式倾斜（默认）", "Heuristic tilt (default)"),
+    "side.view_model_black_litterman": ("Black-Litterman 后验",
+                                        "Black-Litterman posterior"),
+    "side.view_model_help": ("启发式倾斜按波动率直接平移预期收益；Black-Litterman 把观点视为对类别组合收益的"
+                             "带不确定性观点，按协方差与确信度求后验均值/协方差（含跨资产相关性传导）。",
+                             "Heuristic tilt shifts expected returns by volatility directly; "
+                             "Black-Litterman treats each view as an uncertain view on the class "
+                             "portfolio and computes posterior mean/covariance using correlation "
+                             "and conviction."),
     "side.timing_playbook": ("择时策略模板（严格门槛）", "Timing playbook (strict gates)"),
     "side.timing_playbook_none": ("不使用（手动观点）", "None (manual view)"),
     "side.timing_playbook_help": ("仅列出通过全部严格样本外门槛的策略；选中后优先于下方滑杆与文本。",
@@ -171,6 +181,7 @@ S = {
                                        "(manual views still work)."),
     "side.timing_text": ("或用一句话描述（优先）", "Or describe in one sentence (takes precedence)"),
     "side.timing_placeholder": ("例：短期看空 A 股，看多加密", "e.g. bearish A-shares short term, bullish crypto"),
+    "res.timing_model": ("观点注入模型：{model}", "View injection model: {model}"),
     "timinglib.title": ("择时策略库（严格样本外门槛）", "Timing strategy library (strict OOS gates)"),
     "timinglib.intro": ("覆盖趋势、相对动量、均值回归、波动率体制、回撤保护、宏观周期、滞胀对冲、久期防御与市场宽度；"
                         "所有策略均相对同一均衡基准做月度滚动样本外回测（含换手成本），通过全部严格门槛且与已入选策略低相关才可应用。",

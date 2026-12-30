@@ -157,6 +157,41 @@ def test_timing_strategies_endpoint_covers_diverse_library_with_strict_gates(cli
                       params={"provider": "nope"}).status_code == 422
 
 
+def test_plan_endpoint_black_litterman_view_model(client):
+    meta = client.get("/api/v1/meta").json()
+    assert meta["view_models"] == ["tilt", "black_litterman"]
+
+    bl = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing": {"equity_cn": -0.25, "crypto": 0.25},
+        "view_model": "black_litterman",
+    })
+    assert bl.status_code == 200, bl.text
+    data = bl.json()
+    assert data["view_model"] == "black_litterman"
+    assert data["timing"] == {"equity_cn": -0.25, "crypto": 0.25}
+    assert abs(sum(data["weights"].values()) - 1) < 1e-6
+    for cls, cap in data["class_caps"].items():
+        assert data["class_weights"].get(cls, 0.0) <= cap + 1e-6
+
+    default = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing": {"equity_cn": -0.25, "crypto": 0.25},
+    })
+    assert default.status_code == 200, default.text
+    assert default.json()["view_model"] == "tilt"
+
+    bad = client.post("/api/v1/plan", json={
+        "answers": {str(i): 2 for i in range(9)},
+        "capital": 600_000,
+        "timing": {"equity_cn": -0.25},
+        "view_model": "nope",
+    })
+    assert bad.status_code == 422
+
+
 def test_plan_endpoint_applies_only_qualified_timing_strategy(client):
     library = client.get("/api/v1/timing/strategies").json()
     eligible = library["qualified_ids"][0]

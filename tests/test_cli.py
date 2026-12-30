@@ -33,3 +33,18 @@ def test_cli_requires_inputs_when_stdin_is_not_a_tty():
     result = _run("--offline")
     assert result.returncode == 2
     assert "no answers" in result.stderr
+
+
+def test_cli_accepts_timing_and_black_litterman_view_model():
+    result = _run(
+        "--offline", "--answers", "2,2,2,2,2,2,2,2,2",
+        "--capital", "200000", "--no-report",
+        "--timing", "看空A股，看多加密", "--view-model", "black_litterman",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "=== 结果 ===" in result.stdout
+    bad = _run(
+        "--offline", "--answers", "2,2,2,2,2,2,2,2,2",
+        "--capital", "200000", "--no-report", "--view-model", "nope",
+    )
+    assert bad.returncode == 2
