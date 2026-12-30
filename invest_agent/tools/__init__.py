@@ -23,7 +23,9 @@ from ..portfolio.metrics import performance_metrics
 from ..risk_profiler import profile_from_answers, QUESTIONS
 from ..safety import UNTRUSTED_NOTICE, sanitize_untrusted_text
 from ..strategy import STRATEGY_MENU, menu_for_tier
-from ..timing import views_from_args, extract_timing_views
+from ..timing import (
+    VIEW_MODELS, extract_timing_views, normalize_view_model, views_from_args,
+)
 from ..validation import (
     InputValidationError, finite_number, integer, normalize_answers, text_value,
 )
@@ -57,6 +59,7 @@ class AdvisorContext:
         self.profile = None
         self.plan: Optional[Plan] = None
         self.timing_view = None      # subjective market-timing view
+        self.view_model = "tilt"     # tilt | black_litterman
 
     # convenience ---------------------------------------------------------
     def get_provider(self):
@@ -171,6 +174,10 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
             # An empty override (e.g. {}) must not wipe a previously stored view.
             if call_view is None or call_view.is_empty():
                 call_view = ctx.timing_view
+            raw_view_model = args.get("view_model")
+            if raw_view_model is None:
+                raw_view_model = getattr(ctx, "view_model", "tilt")
+            view_model = normalize_view_model(raw_view_model)
             provider = ctx.get_provider()
             plan = build_plan(
                 ctx.profile, provider,
@@ -179,6 +186,7 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
                 timing_view=call_view,
                 satellite_strategy=args.get("satellite_strategy"),
                 satellite_budget=satellite_budget,
+                view_model=view_model,
             )
         except (InputValidationError, ValueError) as exc:
             return {"error": str(exc)}
@@ -191,6 +199,7 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
                 "cadence": plan.strategy.cadence_label,
             },
             "timing_applied": plan.timing,
+            "view_model": plan.view_model,
             "satellite": plan.satellite,
             "segment": plan.segment,
             "segment_insight": segment_insight(ctx.profile),
@@ -278,6 +287,9 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
                                            minimum=0.0, maximum=1.0)
             else:
                 conviction = None
+            view_model = None
+            if args.get("view_model") is not None:
+                view_model = normalize_view_model(args["view_model"])
         except InputValidationError as exc:
             return {"error": str(exc)}
         if view is None or view.is_empty():
@@ -286,10 +298,13 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
         if conviction is not None:
             view.conviction = conviction
         ctx.timing_view = view
+        if view_model is not None:
+            ctx.view_model = view_model
         return {
             "stored": True,
             "tilts": view.tilts,
             "conviction": view.conviction,
+            "view_model": getattr(ctx, "view_model", "tilt"),
             "source": view.source,
             "notes": view.notes[:6],
             "hint": "观点已保存，将在下一次 build_investment_plan 注入预期收益。",
@@ -762,10 +777,13 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
           {"n_months": {"type": "integer"}}, [], get_market_summary),
         T("build_investment_plan",
           "基于当前风险画像生成量化配置方案: 自动选择(或指定)策略，返回权重、预期收益、回测指标与目标投射。"
-          "可通过 timing 参数注入主观择时观点(文本、{类别: 倾斜度[-1,1]} 或已合格择时策略 strategy:<id>)。",
+          "可通过 timing 参数注入主观择时观点(文本、{类别: 倾斜度[-1,1]} 或已合格择时策略 strategy:<id>)；"
+          "view_model 选择观点注入模型: tilt=启发式波动倾斜(默认), black_litterman=Black-Litterman 后验。",
           {"capital": {"type": "number"}, "monthly_contrib": {"type": "number"},
            "strategy_id": {"type": "string", "description": "可选; 指定策略(见 list_strategies)"},
            "timing": {"description": "可选; 主观择时观点(文本、{class: tilt} 或 strategy:<id>)"},
+           "view_model": {"type": "string", "enum": list(VIEW_MODELS),
+                          "description": "可选; 观点注入模型: tilt(默认) 或 black_litterman"},
            "satellite_strategy": {"type": "string",
                                  "description": "可选; Kairos 策略实验室中的策略名作为卫星仓位"},
            "satellite_budget": {"type": "number", "minimum": 0, "maximum": 0.3,
@@ -775,10 +793,12 @@ def build_tools(ctx: AdvisorContext) -> List[Tool]:
           "保存投资者的主观择时观点(看多/看空某类资产)，注入下一次配置。"
           "接受自由文本(如\"短期看空A股，看多加密\")、{类别: 倾斜度} 字典(如 {\"equity_cn\":-0.5,\"crypto\":0.8})，"
           "或通过 strategy_id 指定择时策略库中已通过严格门槛的策略(见 list_timing_strategies)。"
-          "倾斜度 -1=强烈看空, +1=强烈看多。",
+          "倾斜度 -1=强烈看空, +1=强烈看多；view_model 可设为 black_litterman 以使用黑-利特曼后验。",
           {"views": {"description": "择时观点: 文本或 {class: tilt in [-1,1]} 或合格策略 id"},
            "strategy_id": {"type": "string", "description": "可选; 已合格择时策略 id"},
-           "conviction": {"type": "number", "description": "确信度 0-1, 默认0.5"}},
+           "conviction": {"type": "number", "description": "确信度 0-1, 默认0.5"},
+           "view_model": {"type": "string", "enum": list(VIEW_MODELS),
+                          "description": "可选; 观点注入模型: tilt(默认) 或 black_litterman"}},
           [], apply_timing_views),
         T("list_timing_strategies",
           "列出主观择时策略库（趋势/跨资产动量/反转/波动率/回撤保护/宏观周期/滞胀对冲/久期/宽度等），"

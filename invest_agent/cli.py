@@ -100,6 +100,10 @@ def _parser() -> argparse.ArgumentParser:
                         help=f"{len(QUESTIONS)} comma-separated questionnaire answers (0-3)")
     parser.add_argument("--capital", type=float, help="investable capital in CNY")
     parser.add_argument("--text", default="", help="free-text risk attitude / goals")
+    parser.add_argument("--timing", default=None,
+                        help="subjective timing view: free text, or strategy:<qualified-id>")
+    parser.add_argument("--view-model", choices=["tilt", "black_litterman"],
+                        default="tilt", help="how timing views update expected returns")
     parser.add_argument("--output", default="examples/demo_outputs/report.md",
                         help="Markdown report path")
     parser.add_argument("--no-report", action="store_true", help="do not write a report")
@@ -154,7 +158,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
-    res = agent.offline_plan(answers or {}, float(capital), free_text=free_text or None)
+    res = agent.offline_plan(
+        answers or {}, float(capital), free_text=free_text or None,
+        timing=args.timing, view_model=args.view_model)
     plan, profile = res["plan"], res["profile"]
     print("\n=== 结果 ===")
     print(f"适当性: {profile.tier} {profile.tier_info['label_zh']} (评分 {profile.score:.0f})")

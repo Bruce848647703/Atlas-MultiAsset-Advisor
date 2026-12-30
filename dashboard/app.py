@@ -557,6 +557,12 @@ with st.sidebar:
             value=bool(st.session_state.get("use_timing_persist", False)),
             key="use_timing")
         st.session_state["use_timing_persist"] = use_timing
+        view_model = st.selectbox(
+            t("side.view_model", lang),
+            ["tilt", "black_litterman"],
+            format_func=lambda x: t(f"side.view_model_{x}", lang),
+            help=t("side.view_model_help", lang),
+            disabled=not use_timing, key="view_model_choice")
         # Evaluating the library can touch the network (merged provider); only
         # do it when timing is enabled, or reuse a pack already computed for
         # this provider in the current session.
@@ -745,6 +751,7 @@ def _input_signature() -> str:
             "playbook": timing_playbook,
             "text": _timing_free,
             "sliders": {k: float(v) for k, v in _t_sliders.items()},
+            "view_model": view_model if use_timing else "tilt",
         },
         "satellite": [satellite_choice, float(satellite_budget)],
         # A plan built on a satellite strategy must notice when the underlying
@@ -781,6 +788,7 @@ if run:
                 satellite_strategy=None if satellite_choice == "none" else satellite_choice,
                 satellite_budget=satellite_budget,
                 lang="en" if lang == "en" else "zh",
+                view_model=view_model if use_timing else "tilt",
             )
         res["_signature"] = _input_signature()
         st.session_state["atlas_result"] = res
@@ -878,6 +886,9 @@ if plan.timing:
         f"{class_label(c, lang)} {'bullish' if v > 0 else 'bearish'} {abs(v):.2f}"
         for c, v in plan.timing.items())
     st.info(t("res.timing", lang, views=_tl))
+    if getattr(plan, "view_model", "tilt") != "tilt":
+        st.caption(t("res.timing_model", lang,
+                     model=t(f"side.view_model_{plan.view_model}", lang)))
 
 # ---- ④ 最终综合建议 (量化×大类×地缘×落位 有机融合) ----
 st.subheader(t("fa.title", lang))

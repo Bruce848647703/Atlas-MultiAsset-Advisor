@@ -314,18 +314,21 @@ def make_weight_builder(
     kappa: Optional[float] = None,
     max_weight: float = 0.65,
     timing_view=None,
+    view_model: str = "tilt",
 ):
     """Walk-forward weight builder: re-estimates shrinkage moments + momentum
     tilt from history-only data at each call. Returns None when the strategy
     is infeasible for the given window (caller keeps prior weights).
 
     `timing_view` (optional TimingView) injects a subjective market-timing
-    tilt into expected returns. Pass it ONLY for the current decision — the
-    historical walk-forward backtest must keep timing_view=None to stay honest.
+    view into expected returns; ``view_model`` selects how (legacy volatility
+    tilt or Black-Litterman posterior). Pass it ONLY for the current decision
+    — the historical walk-forward backtest must keep timing_view=None to stay
+    honest.
     """
     from .portfolio.optimizer import cov_shrinkage
     from .portfolio.tactical import expected_returns_tactical, trend_gates
-    from .timing import apply_timing_views
+    from .timing import apply_view_model
 
     k = strategy.momentum_kappa if kappa is None else kappa
 
@@ -335,10 +338,12 @@ def make_weight_builder(
             return None
         mu_t = expected_returns_tactical(V, prior_monthly, delta=delta, kappa=k)
         cov_t, _ = cov_shrinkage(V)
-        # subjective timing tilt (only when a view is supplied)
+        # subjective timing view (only when a view is supplied)
         if timing_view is not None and not timing_view.is_empty():
             vol_t = V.std(axis=0, ddof=1)
-            mu_t = apply_timing_views(mu_t, vol_t, list(asset_classes), timing_view)
+            mu_t, cov_t = apply_view_model(
+                mu_t, cov_t, list(asset_classes), timing_view,
+                view_model=view_model, vol_monthly=vol_t)
         # trend gate: shrink per-asset room while in downtrends (drawdown control);
         # defensive classes (cash/fixed income) are never gated.
         gates = trend_gates(V, lookback=12, floor=0.15)

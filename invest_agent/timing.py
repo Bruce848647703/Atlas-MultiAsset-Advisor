@@ -117,6 +117,63 @@ def apply_timing_views(
     return tilted
 
 
+# View-injection models accepted by build_plan / API / tools / dashboard.
+VIEW_MODELS = ("tilt", "black_litterman")
+_VIEW_MODEL_ALIASES = {
+    "": "tilt",
+    "tilt": "tilt",
+    "heuristic": "tilt",
+    "black_litterman": "black_litterman",
+    "bl": "black_litterman",
+}
+
+
+def normalize_view_model(value) -> str:
+    """Validate a view-injection model name (aliases allowed for tools/CLI)."""
+    if value is None:
+        return "tilt"
+    if not isinstance(value, str):
+        raise InputValidationError(
+            f"view_model 必须是文本 (got {type(value).__name__})")
+    key = value.strip().lower().replace("-", "_")
+    if key not in _VIEW_MODEL_ALIASES:
+        raise InputValidationError(
+            f"未知 view_model '{value}'；可选: {', '.join(VIEW_MODELS)}")
+    return _VIEW_MODEL_ALIASES[key]
+
+
+def apply_view_model(
+    mu: np.ndarray,
+    cov: np.ndarray,
+    asset_classes: List[str],
+    view: Optional[TimingView],
+    view_model: str = "tilt",
+    vol_monthly: Optional[np.ndarray] = None,
+):
+    """Inject a subjective view into expected returns.
+
+    Returns ``(mu_after, cov_after)``. ``tilt`` keeps the legacy volatility-
+    scaled shift; ``black_litterman`` returns the BL posterior mean and
+    covariance (correlation-aware, confidence-weighted). With no view both
+    models are a no-op.
+    """
+    model = normalize_view_model(view_model)
+    mu_arr = np.asarray(mu, dtype=float)
+    cov_arr = np.asarray(cov, dtype=float)
+    if view is None or view.is_empty():
+        return mu_arr, cov_arr
+    if model == "black_litterman":
+        from .portfolio.black_litterman import black_litterman_from_view
+
+        result = black_litterman_from_view(
+            mu_arr, cov_arr, list(asset_classes), view.tilts,
+            conviction=float(view.conviction))
+        return result.mean, result.cov
+    if vol_monthly is None:
+        vol_monthly = np.sqrt(np.maximum(np.diag(cov_arr), 0.0))
+    return apply_timing_views(mu_arr, vol_monthly, list(asset_classes), view), cov_arr
+
+
 def views_from_args(views_arg, provider_name: Optional[str] = None) -> Optional[TimingView]:
     """Build a TimingView from a tool argument: a dict of class->tilt, a
     free-text string, or a qualified timing-strategy reference

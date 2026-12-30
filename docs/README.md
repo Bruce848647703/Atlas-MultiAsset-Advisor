@@ -3,8 +3,8 @@
 Start with the main [README](../README.md) for the product view. This directory
 holds the engineering details that do not belong in the front page.
 
-- [PORTFOLIO.md](PORTFOLIO.md): optimizer, metrics, walk-forward backtest and
-  the rebalance/drift monitor.
+- [PORTFOLIO.md](PORTFOLIO.md): optimizer, Black-Litterman view posterior,
+  metrics, walk-forward backtest and the rebalance/drift monitor.
 - [FACTORS.md](FACTORS.md): bundled knowledge base, persistent store, lens and
   the import/update workflow.
 - [OPERATIONS.md](OPERATIONS.md): local runs, Docker, tokens, data caches and

@@ -3,6 +3,34 @@
 All notable changes to Atlas Multi-Asset Advisor are documented here.
 This project follows semantic versioning once a release is tagged.
 
+## [v0.1.11] — 2026-12-30
+
+### Added
+
+- Black-Litterman view injection (`invest_agent/portfolio/black_litterman.py`):
+  posterior mean and covariance from class-level timing tilts using the
+  He-Litterman uncertainty rule `Ω = diag(PτΣPᵀ)·(1−c)/c`, equal-weight class
+  portfolio views, explicit `omega` support, `equilibrium_returns` reverse
+  optimization (Π = δΣw) and correlation-aware spillovers. Single-asset views
+  reproduce the legacy confidence-weighted shift; multi-asset classes and
+  correlated assets also get posterior covariance propagation.
+- Opt-in `view_model="black_litterman"` across the stack: `build_plan` /
+  `InvestAgent.offline_plan`, API `PlanRequest.view_model` (with `/api/v1/meta`
+  advertising `view_models`), CLI `--view-model` plus `--timing`, agent tools
+  (`apply_timing_views` stores the model; `build_investment_plan` can apply or
+  override it), and the dashboard timing panel with localized labels. The
+  selection is recorded on `Plan.view_model`, API payloads, JSON snapshots and
+  the dashboard result caption. The default `tilt` heuristic and historical
+  walk-forward backtests are unchanged.
+
+### Engineering
+
+- 354 offline tests (351 passed, 3 optional skipped) including analytic
+  single-view checks, confidence/uncertainty monotonicity, symmetric PSD
+  posterior covariance, correlated/class spillover and validation cases,
+  pipeline suitability-cap compliance, API/tool/CLI/dashboard coverage,
+  snapshot and i18n catalog checks.
+
 ## [v0.1.10] — 2026-12-17
 
 ### Fixed

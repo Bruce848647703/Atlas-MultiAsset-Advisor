@@ -60,6 +60,7 @@ class PlanRequest(BaseModel):
     provider: Literal["synthetic", "merged", "kairos"] = "synthetic"
     timing: Optional[Union[str, Dict[str, float]]] = None
     timing_strategy: Optional[str] = None
+    view_model: Literal["tilt", "black_litterman"] = "tilt"
     satellite: Optional[str] = None
     satellite_budget: float = Field(0.0, ge=0.0, le=0.20)
     lang: Literal["en", "zh"] = "en"
@@ -156,6 +157,7 @@ def _build(req: PlanRequest):
             satellite_budget=req.satellite_budget,
             lang=req.lang,
             render_charts=False,
+            view_model=req.view_model,
         )
     except InputValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -193,6 +195,7 @@ def _plan_payload(res: Dict[str, Any]) -> Dict[str, Any]:
         "n_months": plan.n_months,
         "monthly_contrib": round(float(plan.monthly_contrib), 2),
         "timing": plan.timing,
+        "view_model": getattr(plan, "view_model", "tilt"),
         "satellite": plan.satellite,
     }
 
@@ -230,6 +233,7 @@ def meta() -> Dict[str, Any]:
                          for o in q[3]]}
             for i, q in enumerate(QUESTIONS)
         ],
+        "view_models": ["tilt", "black_litterman"],
     }
 
 

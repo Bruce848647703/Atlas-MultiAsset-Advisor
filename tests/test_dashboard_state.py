@@ -115,6 +115,21 @@ def test_report_follows_language_switch(dashboard):
     assert "多元資產配置方案" not in simplified_text
 
 
+def test_dashboard_passes_selected_view_model_to_plan():
+    at = _fresh_dashboard("en", view_model_choice="black_litterman",
+                          use_timing=True)
+    assert not at.exception
+    _button(at, "Generate plan").click().run()
+    assert not at.exception
+    result = at.session_state["atlas_result"]
+    assert result["plan"].view_model == "black_litterman"
+    # the new sidebar control is present and localised
+    selector = next(s for s in at.selectbox if s.key == "view_model_choice")
+    assert selector.options == ["Heuristic tilt (default)",
+                                "Black-Litterman posterior"]
+    assert selector.value == "black_litterman"
+
+
 def test_free_text_cannot_override_questionnaire_upward(dashboard):
     at = _fresh_dashboard(
         "en",

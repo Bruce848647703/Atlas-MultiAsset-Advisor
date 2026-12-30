@@ -23,6 +23,7 @@ def test_snapshot_is_json_serialisable_and_reproducible(plan):
     assert snap["provider"] == "synthetic"
     assert snap["profile"]["tier"] == plan.profile.tier
     assert abs(sum(snap["plan"]["weights"].values()) - 1.0) < 1e-6
+    assert snap["plan"]["view_model"] == "tilt"
     assert "glide_path" in snap["modules"]
     raw = export.snapshot_json(plan, glide_path=gp, lang="en")
     loaded = json.loads(raw)
